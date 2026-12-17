@@ -78,9 +78,15 @@ async function initFirebaseAuth() {
     }
     firebaseAuthInstance = firebase.auth();
 
+    // Handle redirect sign-in result if popup fallback was used
+    firebaseAuthInstance.getRedirectResult().catch((err) => {
+      showAuthError(err);
+    });
+
     firebaseAuthInstance.onAuthStateChanged(async (user) => {
       currentFirebaseUser = user || null;
       if (user) {
+        setBoxError('auth-error-banner', null);
         if (loginBtn) loginBtn.style.display = 'none';
         if (userPill) userPill.style.display = 'inline-flex';
         if (userName) userName.textContent = user.displayName || user.email || 'Pengguna';
@@ -95,17 +101,46 @@ async function initFirebaseAuth() {
     });
   } catch (err) {
     console.error('Firebase init error:', err);
+    showAuthError(err);
   }
+}
+
+function showAuthError(err) {
+  if (!err) return;
+  const code = err.code || '';
+  let msg = '';
+  if (code === 'auth/unauthorized-domain') {
+    msg = `Domain "${window.location.hostname}" belum diizinkan di Firebase. Tambahkan di Firebase Console > Authentication > Settings > Authorized domains.`;
+  } else if (code === 'auth/operation-not-allowed') {
+    msg = 'Provider Google belum diaktifkan di Firebase Console > Authentication > Sign-in method > Google > Enable.';
+  } else if (code === 'auth/popup-closed-by-user') {
+    msg = 'Jendela login Google ditutup sebelum proses selesai.';
+  } else if (code === 'auth/configuration-not-found') {
+    msg = 'Firebase Authentication belum diinisialisasi. Buka Firebase Console > Authentication > klik Get Started, lalu aktifkan Google.';
+  } else {
+    msg = `Login Google gagal (${code || 'error'}): ${err.message || 'Periksa pengaturan Firebase Auth.'}`;
+  }
+  setBoxError('auth-error-banner', msg);
 }
 
 async function signInWithGoogle() {
   if (!firebaseAuthInstance || typeof firebase === 'undefined') return null;
+  setBoxError('auth-error-banner', null);
+  const provider = new firebase.auth.GoogleAuthProvider();
   try {
-    const provider = new firebase.auth.GoogleAuthProvider();
     const result = await firebaseAuthInstance.signInWithPopup(provider);
     return result.user;
   } catch (err) {
     console.error('Google Sign-In error:', err);
+    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
+      try {
+        await firebaseAuthInstance.signInWithRedirect(provider);
+      } catch (redirErr) {
+        showAuthError(redirErr);
+      }
+      return null;
+    }
+    showAuthError(err);
     return null;
   }
 }
