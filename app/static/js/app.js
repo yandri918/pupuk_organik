@@ -1603,9 +1603,45 @@ function initFermentedChemicalPOCModule() {
   calculateFermentedChemicalPOC();
 }
 
+const CHEM_PRICES_STORAGE_KEY = 'agrisensa_chem_prices_v1';
+let chemicalCatalogItems = [];
+
+function getSavedChemPrices() {
+  try {
+    const raw = localStorage.getItem(CHEM_PRICES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveChemPrices(pricesObj) {
+  try {
+    localStorage.setItem(CHEM_PRICES_STORAGE_KEY, JSON.stringify(pricesObj));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getCurrentCustomPrices() {
+  const prices = {};
+  document.querySelectorAll('.chem-price-input').forEach(inp => {
+    const name = inp.getAttribute('data-chem-name');
+    const val = parseFloat(inp.value);
+    if (name && !isNaN(val) && val >= 0) {
+      prices[name] = val;
+    }
+  });
+  return prices;
+}
+
 async function loadChemicalCatalogInputs() {
   const grid = document.getElementById('chem-custom-grid');
-  if (!grid) return;
+  const priceGrid = document.getElementById('chem-price-grid');
+  const resetBtn = document.getElementById('btn-reset-chem-prices');
+  if (!grid && !priceGrid) return;
 
   const defaultWeights = {
     'NPK Mutiara 16-16-16': 3.0,
@@ -1619,33 +1655,90 @@ async function loadChemicalCatalogInputs() {
     if (!res.ok) throw new Error('Gagal memuat katalog pupuk kimia');
     const data = await res.json();
     const chemicals = data.chemicals || [];
+    chemicalCatalogItems = chemicals;
 
     if (chemicals.length === 0) {
-      grid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">Katalog pupuk kimia kosong.</div>';
+      if (grid) grid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">Katalog pupuk kimia kosong.</div>';
+      if (priceGrid) priceGrid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">Daftar harga kosong.</div>';
       return;
     }
 
-    grid.innerHTML = '';
-    const debouncedCalc = debounce(calculateFermentedChemicalPOC, 400);
-    chemicals.forEach((chem, idx) => {
-      const wrap = document.createElement('div');
-      const defVal = defaultWeights[chem.name] ?? 0.0;
-      const npkInfo = `N:${chem.n_pct}% P:${chem.p2o5_pct}% K:${chem.k2o_pct}%` + (chem.s_pct > 0 ? ` S:${chem.s_pct}%` : '');
-      wrap.innerHTML = `
-        <label for="chem-input-${idx}" class="form-label" style="font-size:0.82rem; margin-bottom:2px;">${chem.name} (kg)</label>
-        <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:4px;">${npkInfo} · Rp ${chem.price_per_kg.toLocaleString('id-ID')}/kg</div>
-        <input type="number" id="chem-input-${idx}" class="form-input chem-custom-input"
-          data-chem-name="${chem.name}" value="${defVal.toFixed(1)}" min="0" step="0.5">
-      `;
-      grid.appendChild(wrap);
+    const savedPrices = getSavedChemPrices();
+    const debouncedCalc = debounce(calculateFermentedChemicalPOC, 350);
+
+    if (grid) {
+      grid.innerHTML = '';
+      chemicals.forEach((chem, idx) => {
+        const wrap = document.createElement('div');
+        const defVal = defaultWeights[chem.name] ?? 0.0;
+        const activePrice = (savedPrices[chem.name] !== undefined) ? savedPrices[chem.name] : chem.price_per_kg;
+        const npkInfo = `N:${chem.n_pct}% P:${chem.p2o5_pct}% K:${chem.k2o_pct}%` + (chem.s_pct > 0 ? ` S:${chem.s_pct}%` : '');
+        wrap.innerHTML = `
+          <label for="chem-input-${idx}" class="form-label" style="font-size:0.82rem; margin-bottom:2px;">${chem.name} (kg)</label>
+          <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:4px;">
+            ${npkInfo} · <span class="chem-price-meta" data-chem-name="${chem.name}">Rp ${Number(activePrice).toLocaleString('id-ID')}/kg</span>
+          </div>
+          <input type="number" id="chem-input-${idx}" class="form-input chem-custom-input"
+            data-chem-name="${chem.name}" value="${defVal.toFixed(1)}" min="0" step="0.5">
+        `;
+        grid.appendChild(wrap);
+      });
+
+      grid.querySelectorAll('.chem-custom-input').forEach(inp => {
+        inp.addEventListener('input', debouncedCalc);
+      });
+    }
+
+    if (priceGrid) {
+      priceGrid.innerHTML = '';
+      chemicals.forEach((chem, idx) => {
+        const wrap = document.createElement('div');
+        const activePrice = (savedPrices[chem.name] !== undefined) ? savedPrices[chem.name] : chem.price_per_kg;
+        wrap.innerHTML = `
+          <label for="chem-price-${idx}" class="form-label" style="font-size:0.8rem; margin-bottom:4px;">${chem.name} (Rp/kg)</label>
+          <input type="number" id="chem-price-${idx}" class="form-input chem-price-input"
+            data-chem-name="${chem.name}" data-default-price="${chem.price_per_kg}"
+            value="${activePrice}" min="0" step="500">
+        `;
+        priceGrid.appendChild(wrap);
+      });
+
+      priceGrid.querySelectorAll('.chem-price-input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const name = inp.getAttribute('data-chem-name');
+          const val = parseFloat(inp.value);
+          if (name && !isNaN(val) && val >= 0) {
+            const meta = document.querySelector(`.chem-price-meta[data-chem-name="${CSS.escape(name)}"]`);
+            if (meta) meta.textContent = `Rp ${val.toLocaleString('id-ID')}/kg`;
+            saveChemPrices(getCurrentCustomPrices());
+            debouncedCalc();
+          }
+        });
+      });
+    }
+
+    resetBtn?.addEventListener('click', () => {
+      try { localStorage.removeItem(CHEM_PRICES_STORAGE_KEY); } catch {}
+      document.querySelectorAll('.chem-price-input').forEach(inp => {
+        const defPrice = parseFloat(inp.getAttribute('data-default-price') || '0');
+        const name = inp.getAttribute('data-chem-name');
+        inp.value = defPrice;
+        if (name) {
+          const meta = document.querySelector(`.chem-price-meta[data-chem-name="${CSS.escape(name)}"]`);
+          if (meta) meta.textContent = `Rp ${defPrice.toLocaleString('id-ID')}/kg`;
+        }
+      });
+      calculateFermentedChemicalPOC();
     });
 
-    grid.querySelectorAll('.chem-custom-input').forEach(inp => {
-      inp.addEventListener('input', debouncedCalc);
-    });
+    // Recalculate once saved prices are loaded so preset mode reflects saved prices immediately
+    if (Object.keys(savedPrices).length > 0) {
+      calculateFermentedChemicalPOC();
+    }
   } catch (err) {
     console.error('Failed loading chemical catalog:', err);
-    grid.innerHTML = '<div class="alert-error" role="alert" style="grid-column: 1 / -1;">Gagal memuat katalog pupuk kimia dari server.</div>';
+    if (grid) grid.innerHTML = '<div class="alert-error" role="alert" style="grid-column: 1 / -1;">Gagal memuat katalog pupuk kimia dari server.</div>';
+    if (priceGrid) priceGrid.innerHTML = '<div class="alert-error" role="alert" style="grid-column: 1 / -1;">Gagal memuat daftar harga pupuk dari server.</div>';
   }
 }
 
@@ -1681,6 +1774,7 @@ async function calculateFermentedChemicalPOC() {
   }
 
   try {
+    const customPrices = getCurrentCustomPrices();
     const res = await fetch('/api/liquid/fermented-chemical-poc', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1688,6 +1782,7 @@ async function calculateFermentedChemicalPOC() {
         drum_volume_liters: vol,
         recipe_preset: preset,
         chemical_fertilizers: customChemicals,
+        custom_prices: Object.keys(customPrices).length > 0 ? customPrices : null,
         starter_bioactivator: starter,
         fermentation_days: 10
       })

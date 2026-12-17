@@ -1008,6 +1008,40 @@ input[type="range"]::-moz-range-thumb {
   border: 1px solid #fecaca;
 }
 
+/* Price Editor Panel */
+.price-editor-panel {
+  background: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.price-editor-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+}
+
+.price-editor-summary::-webkit-details-marker {
+  display: none;
+}
+
+.price-editor-panel[open] .price-editor-summary {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.price-editor-body {
+  padding: 14px;
+}
+
 /* Footer */
 .app-footer {
   margin-top: auto;

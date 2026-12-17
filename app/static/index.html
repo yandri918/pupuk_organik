@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=2">
 </head>
 
 <body>
@@ -906,6 +906,27 @@
                 </div>
               </div>
 
+              <details class="price-editor-panel" id="chem-price-editor" style="margin-bottom:14px;">
+                <summary class="price-editor-summary">
+                  <span>Edit Harga Pupuk Kimia (Rp/kg)</span>
+                  <span class="card-badge">Harga Daerah Anda</span>
+                </summary>
+                <div class="price-editor-body">
+                  <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
+                    Sesuaikan harga pupuk per kg sesuai toko pertanian di daerah Anda. Perubahan otomatis disimpan di
+                    browser dan dipakai menghitung HPP.
+                  </p>
+                  <div class="grid-2" id="chem-price-grid" style="gap:10px; margin-bottom:12px;">
+                    <p style="font-size:0.84rem; color:var(--text-muted); grid-column: 1 / -1;">Memuat daftar harga pupuk...</p>
+                  </div>
+                  <div style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-chem-prices">
+                      Reset ke Harga Default
+                    </button>
+                  </div>
+                </div>
+              </details>
+
               <div id="chem-error-box" class="alert-error" role="alert" style="display:none; margin-bottom:10px;"></div>
 
               <button type="button" class="btn btn-primary" id="btn-calc-chem-poc" style="width:100%;">
@@ -1132,7 +1153,7 @@
       261/2019</p>
   </footer>
 
-  <script defer src="/static/js/app.js"></script>
+  <script defer src="/static/js/app.js?v=2"></script>
 </body>
 
 </html>

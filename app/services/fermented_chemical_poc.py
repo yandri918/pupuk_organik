@@ -178,6 +178,13 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
 
     preset_key = req.recipe_preset or "npk_mutiara_balanced"
     is_custom = preset_key == "custom"
+    price_overrides = req.custom_prices or {}
+
+    def resolve_price(name: str, default_price: float) -> float:
+        override = price_overrides.get(name)
+        if override is not None and override >= 0:
+            return float(override)
+        return float(default_price)
 
     chemical_items: List[Dict[str, Any]] = []
     if is_custom:
@@ -188,6 +195,7 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
                 spec = CHEMICAL_FERTILIZERS_CATALOG.get(item.name, {
                     "N": 15.0, "P2O5": 15.0, "K2O": 15.0, "S": 0.0, "price_per_kg": 15000, "type": "Kustom"
                 })
+                unit_price = resolve_price(item.name, spec.get("price_per_kg", 15000))
                 chemical_items.append({
                     "name": item.name,
                     "weight_kg": round(w, 2),
@@ -195,8 +203,8 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
                     "p2o5_pct": spec.get("P2O5", 0.0),
                     "k2o_pct": spec.get("K2O", 0.0),
                     "s_pct": spec.get("S", 0.0),
-                    "price_per_kg": spec.get("price_per_kg", 15000),
-                    "cost": round(w * spec.get("price_per_kg", 15000))
+                    "price_per_kg": unit_price,
+                    "cost": round(w * unit_price)
                 })
         if not chemical_items:
             raise ValueError("Pilih minimal 1 pupuk kimia dengan berat > 0 kg untuk mode kustom.")
@@ -211,6 +219,7 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
         for c in preset["chemicals_100l"]:
             spec = CHEMICAL_FERTILIZERS_CATALOG.get(c["name"], {})
             w = round(c["weight_kg"] * scale_factor, 2)
+            unit_price = resolve_price(c["name"], spec.get("price_per_kg", 15000))
             chemical_items.append({
                 "name": c["name"],
                 "weight_kg": w,
@@ -218,8 +227,8 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
                 "p2o5_pct": spec.get("P2O5", 0.0),
                 "k2o_pct": spec.get("K2O", 0.0),
                 "s_pct": spec.get("S", 0.0),
-                "price_per_kg": spec.get("price_per_kg", 15000),
-                "cost": round(w * spec.get("price_per_kg", 15000))
+                "price_per_kg": unit_price,
+                "cost": round(w * unit_price)
             })
         molasses_kg = round(preset["molasses_100l"] * scale_factor, 2)
         coconut_water_l = round(preset["coconut_water_100l"] * scale_factor, 1)

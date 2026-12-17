@@ -219,6 +219,7 @@ class FermentedChemicalPOCRequest(BaseModel):
     drum_volume_liters: float = Field(100.0, ge=1.0, description="Kapasitas wadah drum/tong (Liter)")
     recipe_preset: str = Field("npk_mutiara_balanced", description="npk_mutiara_balanced | urea_vegetatif_booster | generatif_pk_booster | mkp_kno3_fruit_booster | custom")
     chemical_fertilizers: Optional[List[ChemicalFertilizerInput]] = None
+    custom_prices: Optional[Dict[str, float]] = Field(default=None, description="Override harga pupuk kimia per kg (Rp)")
     starter_bioactivator: str = Field("ROTAN Rumen Sapi / EM4", description="Inokulan pengurai")
     fermentation_days: int = Field(10, ge=3, le=30)
 

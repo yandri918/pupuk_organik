@@ -289,5 +289,15 @@ dup_opt = optimize_solid_formulation(SolidOptimizationRequest(
 assert "Gagal" in dup_opt.feasibility_status
 print("   PASS: Duplicate optimizer materials are deduplicated properly.")
 
+# 12e. Custom price override in Fermented Chemical POC
+price_res = calculate_fermented_chemical_poc(FermentedChemicalPOCRequest(
+    drum_volume_liters=100.0,
+    recipe_preset="npk_mutiara_balanced",
+    custom_prices={"NPK Mutiara 16-16-16": 25000.0}
+))
+assert price_res.chemical_ingredients[0]["price_per_kg"] == 25000.0
+assert price_res.chemical_ingredients[0]["cost"] == 125000
+print("   PASS: Custom fertilizer price override recalculates chemical cost & HPP accurately.")
+
 
 print("\nALL AUDIT & EXTENDED POC/WASTE/CHEM TEST CASES PASSED WITH 100% SUCCESS!")
