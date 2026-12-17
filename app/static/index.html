@@ -1,1095 +1,1167 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
- <meta charset="UTF-8">
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>AgriSensa BioFertilizer Studio - Platform Pembuatan Pupuk Organik Cerdas</title>
- <meta name="description" content="Platform modern pembuatan pupuk organik padat (kompos & bokashi) dan pupuk organik cair (POC) ditenagai Python AI & Standar SNI.">
- <!-- Google Fonts -->
- <link rel="preconnect" href="https://fonts.googleapis.com">
- <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
- <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
- <!-- Chart.js -->
- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
- <link rel="stylesheet" href="/static/css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriSensa BioFertilizer Studio - Kalkulator Formulasi Pupuk Organik</title>
+  <meta name="description"
+    content="Kalkulator formulasi pupuk organik padat (kompos & bokashi) dan pupuk organik cair (POC) berbasis standar SNI 19-7030-2004 dan Permentan 261/2019.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css">
 </head>
+
 <body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
- <!-- Header Navigation -->
- <header class="app-header">
- <div class="container nav-content">
- <a href="#" class="brand">
- <div class="brand-icon"></div>
- <div class="brand-text">
- <h1>AgriSensa BioFertilizer Studio</h1>
- <p>Smart Organic Fertilizer & Composting Engine</p>
- </div>
- </a>
- <div class="header-status">
- <div class="badge-live">
- <span class="pulse-dot"></span>
- <span>FastAPI Python Engine: Aktif</span>
- </div>
- </div>
- </div>
- </header>
-
- <main class="container">
- <!-- Hero Section -->
- <section class="hero-section">
- <div class="hero-badge"> Platform Khusus Pembuatan Pupuk Organik Generasi Baru</div>
- <h2 class="hero-title">
- Formulasi Presisi <span class="gradient-text">Pupuk Organik Padat & Cair</span>
- </h2>
- <p class="hero-desc">
- Dirancang berbasis data sains agrikultur, kalkulasi C/N rasio dinamis, optimasi AI untuk limbah organik, 
- dan validasi standar mutu SNI untuk hasil pertanian berdaya saing tinggi.
- </p>
-
- <!-- Master Tab Navigation -->
- <div class="master-tabs" id="master-tabs">
- <button class="tab-btn active" data-target="tab-solid" id="tab-btn-solid">
- <span class="tab-btn-icon"></span>
- <span>1. Pupuk Organik Padat (Kompos & Bokashi)</span>
- </button>
- <button class="tab-btn" data-target="tab-liquid" id="tab-btn-liquid">
- <span class="tab-btn-icon"></span>
- <span>2. Pupuk Organik Cair (POC & Bioaktivator)</span>
- </button>
- <button class="tab-btn" data-target="tab-economics" id="tab-btn-economics">
- <span class="tab-btn-icon"></span>
- <span>3. Analisis Bisnis & HPP Produksi</span>
- </button>
- </div>
- </section>
-
- <!-- ========================================== -->
- <!-- TAB 1: PUPUK ORGANIK PADAT (KOMPOS & BOKASHI) -->
- <!-- ========================================== -->
- <section id="tab-solid" class="tab-panel active">
- <div class="glass-card" style="margin-bottom: 24px;">
- <div class="sub-tabs solid-sub-tabs">
- <button class="sub-tab-btn active" data-subtarget="solid-sub-calc"> Smart Formulator & Analisis C/N</button>
- <button class="sub-tab-btn" data-subtarget="solid-sub-opt"> AI Recipe Optimizer</button>
- <button class="sub-tab-btn" data-subtarget="solid-sub-recipes"> Ensiklopedia Resep Bokashi</button>
- </div>
-
- <!-- Sub-tab 1: Formulator & C/N -->
- <div id="solid-sub-calc" class="solid-sub-panel">
- <div class="grid-2">
- <!-- Left: Material Picker & Weight Config -->
- <div>
- <div class="card-header">
- <h3 class="card-title"> Racik Bahan Baku Limbah</h3>
- <span class="card-badge">Live Reactivity</span>
- </div>
-
- <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
- Atur berat bahan baku (kg) yang tersedia. Sistem otomatis menghitung akumulasi C, N, P, K, dan rasio C/N awal.
- </p>
-
- <div class="materials-selector" id="solid-materials-list">
- <p style="color:var(--text-muted);">Memuat database bahan...</p>
- </div>
-
- <div class="form-group" style="background:rgba(0,0,0,0.25); padding:14px; border-radius:var(--radius-sm); border:1px solid var(--border-subtle);">
- <label class="form-label" style="display:flex; justify-content:space-between;">
- <span>️ Simulasi Durasi Fermentasi:</span>
- <strong id="solid-days-display" style="color:#38bdf8;">Hari ke-0 (Campuran Awal)</strong>
- </label>
- <input type="range" min="0" max="28" value="0" step="1" id="solid-days-input" style="width:100%; accent-color:var(--primary);">
- <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
- <span>Hari 0</span>
- <span>Hari 4 (Termofilik)</span>
- <span>Hari 14 (Pendinginan)</span>
- <span>Hari 21+ (Matang SNI)</span>
- </div>
- </div>
- </div>
-
- <!-- Right: Live Results & Analytics -->
- <div>
- <div class="card-header">
- <h3 class="card-title"> Evaluasi Kualitas & Profil Hara</h3>
- <span class="card-badge" id="solid-suitability-badge">Hasil Terkini</span>
- </div>
-
- <!-- Metrics -->
- <div class="grid-4" style="margin-bottom: 20px;">
- <div class="metric-box">
- <div class="metric-label">Total Berat</div>
- <div class="metric-value" id="solid-weight-metric" style="color:#34d399;">0 kg</div>
- <div class="metric-sub info">Bahan Siap Kompos</div>
- </div>
- <div class="metric-box">
- <div class="metric-label">Profil N-P-K</div>
- <div class="metric-value" id="solid-npk-metric" style="font-size:1.1rem; color:#38bdf8;">0% - 0% - 0%</div>
- <div class="metric-sub">Kadar Kering</div>
- </div>
- <div class="metric-box">
- <div class="metric-label">Rasio C/N</div>
- <div class="metric-value" id="solid-cn-metric" style="color:#facc15;">0:1</div>
- <div class="metric-sub" id="solid-cn-sub">Awal: -</div>
- </div>
- <div class="metric-box">
- <div class="metric-label">Fase Suhu</div>
- <div class="metric-value" id="solid-phase-metric" style="font-size:1.0rem; color:#fb7185;">25 - 30 °C</div>
- <div class="metric-sub" id="solid-phase-sub" style="font-size:0.7rem;">Mesofilik</div>
- </div>
- </div>
-
- <!-- Suitability Note -->
- <div id="solid-suitability-note" style="background:rgba(16,185,129,0.08); border-left:3px solid var(--primary); padding:10px 14px; border-radius:var(--radius-sm); margin-bottom:16px; font-size:0.9rem;">
- <strong>Karakter Pupuk:</strong> Masukkan berat bahan untuk evaluasi.
- </div>
-
- <!-- Charts Grid -->
- <div class="grid-2" style="margin-bottom:20px;">
- <div>
- <div style="font-size:0.85rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Kadar Unsur Hara Makro (%)</div>
- <div class="chart-container">
- <canvas id="solid-npk-canvas"></canvas>
- </div>
- </div>
- <div>
- <div style="font-size:0.85rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Kurva Penurunan C/N (Degradasi)</div>
- <div class="chart-container">
- <canvas id="solid-cn-canvas"></canvas>
- </div>
- </div>
- </div>
-
- <!-- SNI 19-7030-2004 Compliance Table -->
- <div>
- <h4 style="font-size:0.95rem; margin-bottom:8px; color:#cbd5e1;"> Validasi Standar Mutu Kompos (SNI 19-7030-2004)</h4>
- <table class="sni-table">
- <thead>
- <tr>
- <th>Parameter Mutu</th>
- <th>Hasil Hitung</th>
- <th>Baku Mutu SNI</th>
- <th>Status</th>
- </tr>
- </thead>
- <tbody id="solid-sni-tbody">
- <tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Menunggu input formula...</td></tr>
- </tbody>
- </table>
- </div>
- </div>
- </div>
- </div>
-
- <!-- Sub-tab 2: AI Optimizer -->
- <div id="solid-sub-opt" class="solid-sub-panel" style="display:none;">
- <div class="grid-2">
- <div>
- <div class="card-header">
- <h3 class="card-title"> AI Formulation Optimizer</h3>
- <span class="card-badge">Linear Programming & SLSQP</span>
- </div>
- <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:16px;">
- Anda memiliki stok limbah dan ingin tahu <strong>berapa kilogram tiap bahan yang harus dicampur</strong> agar mencapai C/N ratio ideal dan kebutuhan hara tanpa gagal? Biarkan AI yang membaginya secara matematis!
- </p>
-
- <div class="grid-2">
- <div class="form-group">
- <label class="form-label">Target Berat Total (kg)</label>
- <input type="number" id="opt-target-weight" class="form-input" value="1000" step="50">
- </div>
- <div class="form-group">
- <label class="form-label">Target Rasio C/N Awal</label>
- <input type="number" id="opt-target-cn" class="form-input" value="28.0" step="0.5">
- <span style="font-size:0.75rem; color:var(--text-muted);">Ideal pengomposan: 25 - 30</span>
- </div>
- </div>
-
- <div class="form-group">
- <label class="form-label">Prioritas Nutrisi</label>
- <select id="opt-priority" class="form-select">
- <option value="balanced">Seimbang (General Purpose / Pembenah Tanah)</option>
- <option value="high_n">Tinggi Nitrogen (Fase Vegetatif / Sayuran)</option>
- <option value="high_p">Tinggi Fosfor (Fase Pembungaan / Generatif)</option>
- <option value="high_k">Tinggi Kalium (Fase Pembesaran Buah & Bobot)</option>
- </select>
- </div>
-
- <div class="form-group">
- <label class="form-label">Pilih Bahan Baku yang Anda Miliki (Min. 2 Bahan):</label>
- <div style="font-size:0.8rem; font-weight:700; color:#047857; margin-bottom:4px;">🐄 Kotoran Ternak:</div>
- <div class="grid-2" style="font-size:0.82rem; gap:6px; margin-bottom:8px;">
- <label><input type="checkbox" class="opt-mat-checkbox" value="Kotoran Sapi" checked> Kotoran Sapi</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Kotoran Ayam (Broiler/Petelur)" checked> Kotoran Ayam</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Kotoran Kambing/Domba"> Kotoran Kambing</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Guano (Kotoran Kelelawar)"> Guano Kelelawar</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Kotoran Kelinci (Padat)"> Kohe Kelinci</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Kotoran Burung Puyuh"> Kohe Puyuh</label>
- </div>
-
- <div style="font-size:0.8rem; font-weight:700; color:#0284c7; margin-bottom:4px;">🍂 Karbon, Bulking & Mineral:</div>
- <div class="grid-2" style="font-size:0.82rem; gap:6px; margin-bottom:8px;">
- <label><input type="checkbox" class="opt-mat-checkbox" value="Sekam Padi Mentah" checked> Sekam Mentah</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Arang Sekam Padi"> Arang Sekam</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Jerami Padi (Cacah)"> Jerami Padi</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Dedak Padi Halus (Katul)" checked> Dedak Padi</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Abu Kayu Dapur"> Abu Kayu</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Dolomit (Kapur Pertanian)"> Dolomit</label>
- </div>
-
- <div style="font-size:0.8rem; font-weight:700; color:#d97706; margin-bottom:4px;">♻️ Limbah Organik Sampah Pasar, Dapur & Agro-Industri:</div>
- <div class="grid-2" style="font-size:0.82rem; gap:6px; max-height:140px; overflow-y:auto; padding-right:4px;">
- <label><input type="checkbox" class="opt-mat-checkbox" value="Sampah Sayuran Hijau (Limbah Pasar & Dapur)"> Sampah Sayuran Hijau</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Sampah Kulit Buah-Buahan (Sisa Pasar/Jus)"> Sampah Kulit Buah</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Sampah Sisa Makanan Dapur (Food Waste)"> Sisa Makanan Dapur</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Ampas Kopi (Spent Coffee Grounds)"> Ampas Kopi</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Ampas Tahu Basah (Limbah Industri Tahu)"> Ampas Tahu</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Limbah Baglog Jamur Tiram (Bekas Media)"> Baglog Jamur Bekas</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Sampah Daun Kering / Serasah Kebun"> Daun Kering / Serasah</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Eceng Gondok (Cacahan Gulma Rawa)"> Eceng Gondok</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Tandan Kosong Kelapa Sawit (TKKS Cacah)"> TKKS Sawit</label>
- <label><input type="checkbox" class="opt-mat-checkbox" value="Limbah Kulit Bawang Merah & Putih"> Kulit Bawang</label>
- </div>
- </div>
-
- <button class="btn btn-primary" id="btn-run-optimizer" style="width:100%; margin-top:10px;">
- Jalankan AI Optimizer
- </button>
- </div>
-
- <div>
- <div class="card-header">
- <h3 class="card-title"> Rekomendasi Takaran AI</h3>
- </div>
- <div id="opt-results-box" style="display:none;"></div>
- <div id="opt-placeholder" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
- <div style="font-size:3rem; margin-bottom:10px;"></div>
- <p>Klik tombol <strong>"Jalankan AI Optimizer"</strong> untuk memproses formulasi matematis berbasis pembatas C/N dan hara.</p>
- </div>
- </div>
- </div>
- </div>
-
- <!-- Sub-tab 3: Solid Presets -->
- <div id="solid-sub-recipes" class="solid-sub-panel" style="display:none;">
- <div class="card-header">
- <h3 class="card-title"> Koleksi Formula Bokashi Teruji Lapangan</h3>
- <span class="card-badge">Standar Balittanah & AgriSensa</span>
- </div>
- <div id="solid-recipes-container">
- <p style="color:var(--text-muted);">Memuat resep...</p>
- </div>
- </div>
- </div>
- </section>
-
-   <!-- ========================================== -->
-  <!-- TAB 2: PUPUK ORGANIK CAIR (POC & BIOAKTIVATOR) -->
-  <!-- ========================================== -->
-  <section id="tab-liquid" class="tab-panel">
-    <div class="glass-card" style="margin-bottom: 24px;">
-      <div class="sub-tabs liquid-sub-tabs" style="overflow-x: auto; white-space: nowrap;">
-        <button class="sub-tab-btn active" data-subtarget="liquid-sub-brew">🧪 Smart Formulator Batch POC</button>
-        <button class="sub-tab-btn" data-subtarget="liquid-sub-schedule">📅 Dosis & Kalender Lapangan (HST)</button>
-        <button class="sub-tab-btn" data-subtarget="liquid-sub-recipes">📖 Resep POC Spesialis</button>
-        <button class="sub-tab-btn" data-subtarget="liquid-sub-mol">🦠 Bank MOL & Hormon ZPT</button>
-        <button class="sub-tab-btn" data-subtarget="liquid-sub-troubleshoot">🩺 Dokter POC & Campuran Tangki</button>
-        <button class="sub-tab-btn" data-subtarget="liquid-sub-sni">⚖️ Cek Mutu Lab (Permentan 261)</button>
-        <button class="sub-tab-btn" data-subtarget="liquid-sub-chem-poc">⚗️ POC Kimia Difermentasi (Organo-Kimia)</button>
-      </div>
-
-      <!-- ===================================== -->
-      <!-- Sub-tab 1: Smart POC Batch Formulator -->
-      <!-- ===================================== -->
-      <div id="liquid-sub-brew" class="liquid-sub-panel">
-        <div class="grid-2">
-          <!-- Left: Batch Brewing Inputs -->
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">🧪 Racik Formulasi Batch Tong / Drum</h3>
-              <span class="card-badge">Skala 10L - 1000L</span>
-            </div>
-            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
-              Pilih volume wadah fermentasi dan fokus target nutrisi. Sistem otomatis mengalokasikan ruang udara (headspace 15%), rasio cairan dasar, biomassa hara, dan pakan mikroba.
-            </p>
-
-            <div class="form-group">
-              <label class="form-label">Kapasitas Drum / Wadah Fermentasi (Liter)</label>
-              <div class="chip-group" id="brew-vol-chips">
-                <button type="button" class="chip-btn" data-vol="20">Galon 20L</button>
-                <button type="button" class="chip-btn" data-vol="50">Jerigen 50L</button>
-                <button type="button" class="chip-btn active" data-vol="100">Drum Biru 100L</button>
-                <button type="button" class="chip-btn" data-vol="200">Drum Standar 200L</button>
-                <button type="button" class="chip-btn" data-vol="1000">Toren IBC 1000L</button>
-              </div>
-              <input type="number" id="brew-vol-input" class="form-input" value="100" min="5" max="5000" step="5">
-              <span style="font-size:0.75rem; color:var(--text-muted);">Masukkan volume kapasitas total wadah yang Anda miliki.</span>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Fokus Target Nutrisi & Fungsi Agroteknis</label>
-              <select id="brew-purpose-select" class="form-select">
-                <option value="all_purpose">POC All-Purpose Komplit (Nutrisi Seimbang & Probiotik Tanah)</option>
-                <option value="vegetatif_n">POC Booster Vegetatif (Tinggi Nitrogen, Daun Lebar & Sitokinin)</option>
-                <option value="generatif_pk">POC Booster Generatif (Tinggi Kalium, Fosfor & Kalsium Buah)</option>
-                <option value="fish_amino">POC Asam Amino Ikan Laut / FAA (Regenerasi Sel & Anti-Stres)</option>
-                <option value="psb">POC Bakteri Fotosintesis / PSB (Rhodopseudomonas - Tenaga Surya)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Metode Fermentasi</label>
-              <select id="brew-ftype-select" class="form-select">
-                <option value="anaerob">Fermentasi Anaerobik Kedap Udara (Drum Tertutup / Sistem Airlock)</option>
-                <option value="aerob">Fermentasi Aerobik / Paparan Terang (Botol Transparan / Aerator)</option>
-              </select>
-            </div>
-
-            <button class="btn btn-primary" id="btn-calc-batch-brew" style="width:100%; margin-top:8px;">
-              Hitung Takaran Batch & Panduan Fermentasi
-            </button>
-          </div>
-
-          <!-- Right: Batch Results -->
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">📊 Rincian Komposisi & Standar Batch</h3>
-              <span class="card-badge" id="brew-badge-purpose">Formula Siap Seduh</span>
-            </div>
-
-            <div id="brew-placeholder" style="text-align:center; padding:50px 20px; color:var(--text-muted);">
-              <div style="font-size:3rem; margin-bottom:10px;">🧪</div>
-              <p>Pilih kapasitas wadah drum Anda dan klik <strong>"Hitung Takaran Batch"</strong> untuk memformulasikan resep presisi.</p>
-            </div>
-
-            <div id="brew-results-box" style="display:none;">
-              <!-- 4 Metrics -->
-              <div class="grid-4" style="margin-bottom: 16px;">
-                <div class="metric-box">
-                  <div class="metric-label">Volume Efektif</div>
-                  <div class="metric-value" id="brew-metric-eff" style="color:#059669;">85 L</div>
-                  <div class="metric-sub info">Hasil Panen Bersih</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-label">Headspace Gas</div>
-                  <div class="metric-value" id="brew-metric-headspace" style="color:#f59e0b;">15 L</div>
-                  <div class="metric-sub">Penyangga Gas Aman</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-label">Estimasi N-P-K</div>
-                  <div class="metric-value" id="brew-metric-npk" style="font-size:0.95rem; color:#2563eb;">2.5 - 1.8 - 2.2</div>
-                  <div class="metric-sub">Bahan Siap Serap</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-label">HPP / Liter</div>
-                  <div class="metric-value" id="brew-metric-cost" style="font-size:1.05rem; color:#7c3aed;">Rp 2.400</div>
-                  <div class="metric-sub">Biaya Bahan Baku</div>
-                </div>
-              </div>
-
-              <!-- Ingredients Table -->
-              <div style="margin-bottom:16px;">
-                <h4 style="font-size:0.92rem; color:#334155; margin-bottom:8px;">📋 Takaran Bahan Baku Presisi:</h4>
-                <table class="sni-table">
-                  <thead>
-                    <tr>
-                      <th>Bahan Baku</th>
-                      <th>Takaran</th>
-                      <th>Kategori</th>
-                      <th>Fungsi Biologis</th>
-                      <th>Est. Biaya</th>
-                    </tr>
-                  </thead>
-                  <tbody id="brew-ingredients-tbody"></tbody>
-                </table>
-              </div>
-
-              <!-- Degassing Alert -->
-              <div id="brew-degas-box" class="info-callout" style="margin-bottom:14px;">
-                <strong>⚠️ Protokol Pelepasan Gas (Degassing):</strong>
-                <p id="brew-degas-text" style="font-size:0.85rem; margin-top:4px;"></p>
-              </div>
-
-              <!-- Preparation Steps -->
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-sm); padding:14px; margin-bottom:14px;">
-                <strong style="color:#065f46; font-size:0.9rem;">🛠️ Prosedur Pembuatan & Fermentasi:</strong>
-                <ol id="brew-steps-list" class="step-list" style="margin-top:8px; font-size:0.85rem;"></ol>
-              </div>
-
-              <!-- Maturation Indicators -->
-              <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:var(--radius-sm); padding:14px;">
-                <strong style="color:#1e293b; font-size:0.9rem;">✅ Tanda-Tanda POC Matang Sempurna (Siap Panen):</strong>
-                <ul id="brew-indicators-list" style="margin-top:8px; padding-left:18px; font-size:0.85rem; color:var(--text-muted);"></ul>
-              </div>
-            </div>
-          </div>
+  <header class="app-header">
+    <div class="container nav-content">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">AgriSensa BioFertilizer Studio</span>
+          <p>Kalkulator Formulasi Kompos, Bokashi &amp; POC</p>
         </div>
       </div>
-
-      <!-- ===================================== -->
-      <!-- Sub-tab 2: Field Schedule & Dosing -->
-      <!-- ===================================== -->
-      <div id="liquid-sub-schedule" class="liquid-sub-panel" style="display:none;">
-        <div class="grid-2">
-          <!-- Left: Input Mode -->
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">📅 Perencana Dosis & Jadwal Musim Tanam</h3>
-              <span class="card-badge">Fase Tumbuh HST</span>
-            </div>
-
-            <!-- Mode Switcher -->
-            <div style="display:flex; gap:8px; margin-bottom:16px;">
-              <button type="button" class="btn btn-sm btn-primary" id="mode-btn-field" style="flex:1;">Skala Lahan (m² / Ha) & Kalender HST</button>
-              <button type="button" class="btn btn-sm btn-secondary" id="mode-btn-tank" style="flex:1;">Kalkulator Tangki Solo (14-16L)</button>
-            </div>
-
-            <!-- Section 1: Field Scale Inputs -->
-            <div id="schedule-field-inputs">
-              <div class="form-group">
-                <label class="form-label">Pilih Komoditas Tanaman</label>
-                <select id="field-crop-select" class="form-select">
-                  <option value="Padi Sawah">Padi Sawah (Fase Anakan, Bunting & Pengisian Bulir)</option>
-                  <option value="Cabai & Tomat">Cabai & Hortikultura Buah (Vegetatif, Bunga & Buah Lebat)</option>
-                  <option value="Bawang Merah">Bawang Merah (Anakan Rumpun & Pembesaran Umbi)</option>
-                  <option value="Sayuran Daun">Sayuran Daun (Bayam, Kangkung, Pakcoy, Selada)</option>
-                  <option value="Melon & Semangka">Melon & Semangka (Pembungaan & Pemanisan Netting)</option>
-                  <option value="Jagung">Jagung Hibrida / Jagung Manis</option>
-                  <option value="Tanaman Keras / Sawit">Tanaman Keras / Perkebunan Kelapa Sawit</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Luas Lahan Budidaya (m²)</label>
-                <div class="chip-group" id="field-area-chips">
-                  <button type="button" class="chip-btn" data-area="500">500 m²</button>
-                  <button type="button" class="chip-btn active" data-area="1000">1.000 m² (10 Ru)</button>
-                  <button type="button" class="chip-btn" data-area="2500">2.500 m²</button>
-                  <button type="button" class="chip-btn" data-area="5000">5.000 m² (0.5 Ha)</button>
-                  <button type="button" class="chip-btn" data-area="10000">10.000 m² (1 Hektar)</button>
-                </div>
-                <input type="number" id="field-area-input" class="form-input" value="1000" min="10" max="500000" step="50">
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Kapasitas Tangki Semprot Anda (Liter)</label>
-                <select id="field-tank-cap-select" class="form-select">
-                  <option value="14">14 Liter (Tangki Solo Klasik)</option>
-                  <option value="16" selected>16 Liter (Tangki Elektrik Standar)</option>
-                  <option value="20">20 Liter (Tangki Knapsack Besar)</option>
-                </select>
-              </div>
-
-              <button class="btn btn-primary" id="btn-calc-field-schedule" style="width:100%; margin-top:8px;">
-                Susun Kalender Aplikasi & Kebutuhan Musim
-              </button>
-            </div>
-
-            <!-- Section 2: Quick Tank Calculator Inputs (Hidden by default) -->
-            <div id="schedule-tank-inputs" style="display:none;">
-              <div class="form-group">
-                <label class="form-label">Jenis Pupuk Cair</label>
-                <select id="dose-poc-type" class="form-select">
-                  <option value="POC ROTAN Premium">POC ROTAN Premium (Nutrisi Lengkap)</option>
-                  <option value="POC Urine Kelinci (Liquid Gold)">POC Urine Kelinci (Tinggi Nitrogen)</option>
-                  <option value="POC Empon-Empon Plus">POC Empon-Empon (Bio-Fungisida & Imun)</option>
-                  <option value="POC Kalium Kalsium Buah">POC Kalium & Kalsium (Bunga & Buah)</option>
-                  <option value="POC Asam Amino Ikan">POC Asam Amino Ikan Laut (FAA)</option>
-                  <option value="POC Bakteri Fotosintesis PSB">POC PSB (Rhodopseudomonas)</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Komoditas Tanaman</label>
-                <select id="dose-crop" class="form-select">
-                  <option value="Sayuran Daun">Sayuran Daun (Bayam, Kangkung, Pakcoy, Selada)</option>
-                  <option value="Padi">Tanaman Padi (Fase Vegetatif / Pembentukan Anakan)</option>
-                  <option value="Buah & Hortikultura">Hortikultura Buah (Cabai, Tomat, Melon, Semangka)</option>
-                  <option value="Tanaman Keras & Sawit">Tanaman Keras / Perkebunan Kelapa Sawit</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Metode Aplikasi</label>
-                <select id="dose-method" class="form-select">
-                  <option value="Semprot Daun (Spraying)">Semprot Daun (Spraying Kabut Halus)</option>
-                  <option value="Kocor Akar (Drenching)">Kocor Lubang Tanam / Piringan Akar (Drenching)</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Kapasitas Tangki / Ember Air (Liter)</label>
-                <input type="number" id="dose-vol" class="form-input" value="16" min="1" max="1000" step="1">
-              </div>
-
-              <button class="btn btn-primary" id="btn-calc-dose" style="width:100%;">
-                Hitung Takaran Tangki & Konsentrasi
-              </button>
-            </div>
-          </div>
-
-          <!-- Right: Schedule Output -->
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">📋 Rekomendasi Jadwal & Dosis</h3>
-              <span class="card-badge" id="schedule-output-badge">Hasil Analisis</span>
-            </div>
-
-            <!-- Field Schedule Display -->
-            <div id="field-schedule-results" style="display:none;">
-              <div class="grid-3" style="margin-bottom:14px;">
-                <div class="metric-box">
-                  <div class="metric-label">Total POC Semusim</div>
-                  <div class="metric-value" id="field-metric-poc" style="color:#059669;">0 L</div>
-                  <div class="metric-sub info" id="field-metric-poc-sub">Kebutuhan Lahan</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-label">Air Pelarut Total</div>
-                  <div class="metric-value" id="field-metric-water" style="color:#2563eb;">0 L</div>
-                  <div class="metric-sub" id="field-metric-water-sub">Semprot Kabut</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-label">Putaran Semprot</div>
-                  <div class="metric-value" id="field-metric-rounds" style="color:#d97706;">5 Fase</div>
-                  <div class="metric-sub">Hingga Panen</div>
-                </div>
-              </div>
-
-              <!-- Savings Banner -->
-              <div id="field-savings-box" style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:var(--radius-sm); padding:10px 14px; font-size:0.85rem; color:#065f46; margin-bottom:14px;">
-                💰 <strong>Efisiensi Pupuk:</strong> <span id="field-savings-text"></span>
-              </div>
-
-              <!-- Timeline stages -->
-              <div style="font-size:0.9rem; font-weight:700; color:#1e293b; margin-bottom:8px;">🗓️ Tahapan Aplikasi Berbasis Umur Tanaman (HST):</div>
-              <div class="timeline-container" id="field-timeline-container"></div>
-
-              <!-- Rules -->
-              <div style="margin-top:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-sm); padding:12px;">
-                <strong style="color:#334155; font-size:0.85rem;">📌 5 Aturan Emas Aplikasi POC di Lapangan:</strong>
-                <ul id="field-rules-list" style="padding-left:18px; margin-top:6px; font-size:0.82rem; color:var(--text-muted);"></ul>
-              </div>
-            </div>
-
-            <!-- Tank Result Display (for mode 2) -->
-            <div id="dose-result-box" style="display:none;"></div>
-
-            <div id="schedule-placeholder" style="text-align:center; padding:50px 20px; color:var(--text-muted);">
-              <div style="font-size:3rem; margin-bottom:10px;">📅</div>
-              <p>Tentukan komoditas dan luas lahan, lalu klik <strong>"Susun Kalender Aplikasi"</strong> untuk melihat rencana jadwal penyemprotan.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===================================== -->
-      <!-- Sub-tab 3: Enriched POC Recipes -->
-      <!-- ===================================== -->
-      <div id="liquid-sub-recipes" class="liquid-sub-panel" style="display:none;">
-        <div class="card-header">
-          <h3 class="card-title">📖 Ensiklopedia Resep Pupuk Organik Cair (POC) Spesialis</h3>
-          <span class="card-badge">10 Formula Dinamis</span>
-        </div>
-
-        <!-- Dynamic Batch Scaling Control -->
-        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:var(--radius-md); padding:14px 18px; margin-bottom:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div>
-              <strong style="color:#065f46; font-size:0.92rem;">⚡ Skala Volume Resep Dinamis:</strong>
-              <p style="font-size:0.8rem; color:#15803d; margin-top:2px;">
-                Pilih atau ketik kapasitas wadah drum Anda. Seluruh takaran bahan di bawah otomatis dikalkulasikan ulang secara proporsional!
-              </p>
-            </div>
-            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-              <span style="font-size:0.85rem; font-weight:600; color:#065f46;">Kapasitas Wadah:</span>
-              <div class="chip-group" id="recipe-global-scale-chips" style="margin:0;">
-                <button type="button" class="chip-btn" data-rvol="5">5 L</button>
-                <button type="button" class="chip-btn" data-rvol="10">10 L</button>
-                <button type="button" class="chip-btn active" data-rvol="20">20 L</button>
-                <button type="button" class="chip-btn" data-rvol="50">50 L</button>
-                <button type="button" class="chip-btn" data-rvol="100">100 L</button>
-                <button type="button" class="chip-btn" data-rvol="200">200 L</button>
-              </div>
-              <div style="display:inline-flex; align-items:center; gap:4px;">
-                <input type="number" id="recipe-global-scale-input" class="form-input" value="20" min="1" max="5000" style="width:75px; padding:4px 8px; text-align:center; font-weight:700; color:#047857;">
-                <span style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Liter</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Recipe Filters & Search -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-          <div class="chip-group" id="recipe-filter-chips" style="margin:0;">
-            <button type="button" class="chip-btn active" data-filter="all">Semua Resep</button>
-            <button type="button" class="chip-btn" data-filter="vegetatif">Vegetatif & Daun</button>
-            <button type="button" class="chip-btn" data-filter="generatif">Generatif & Buah</button>
-            <button type="button" class="chip-btn" data-filter="proteksi">Proteksi & Imun</button>
-            <button type="button" class="chip-btn" data-filter="spesialis">Spesialis & Enzim</button>
-          </div>
-          <div style="min-width:240px;">
-            <input type="text" id="recipe-search-input" class="form-input" placeholder="🔍 Cari bahan / formula..." style="padding:6px 12px; font-size:0.85rem;">
-          </div>
-        </div>
-
-        <div id="liquid-recipes-container">
-          <p style="color:var(--text-muted);">Memuat koleksi resep...</p>
-        </div>
-      </div>
-
-      <!-- ===================================== -->
-      <!-- Sub-tab 4: MOL & ZPT Collection -->
-      <!-- ===================================== -->
-      <div id="liquid-sub-mol" class="liquid-sub-panel" style="display:none;">
-        <div class="card-header">
-          <h3 class="card-title">🦠 Bank Mikro Organisme Lokal (MOL) & Hormon ZPT Nabati</h3>
-          <span class="card-badge">8 Isolat Biologis Mandiri</span>
-        </div>
-
-        <!-- MOL Filters -->
-        <div class="chip-group" id="mol-filter-chips" style="margin-bottom:16px;">
-          <button type="button" class="chip-btn active" data-molfilter="all">Semua MOL</button>
-          <button type="button" class="chip-btn" data-molfilter="sitokinin">Sitokinin (Tunas)</button>
-          <button type="button" class="chip-btn" data-molfilter="giberelin">Giberelin (Batang)</button>
-          <button type="button" class="chip-btn" data-molfilter="kalium">Kalium (Buah)</button>
-          <button type="button" class="chip-btn" data-molfilter="nitrogen">Nitrogen & Protein</button>
-          <button type="button" class="chip-btn" data-molfilter="proteksi">Bio-Proteksi & Enzim</button>
-        </div>
-
-        <div class="grid-2" id="mol-collection-container">
-          <p style="color:var(--text-muted);">Memuat bank MOL...</p>
-        </div>
-      </div>
-
-      <!-- ===================================== -->
-      <!-- Sub-tab 5: Doctor POC & Tank-Mix -->
-      <!-- ===================================== -->
-      <div id="liquid-sub-troubleshoot" class="liquid-sub-panel" style="display:none;">
-        <div class="grid-2">
-          <!-- Left: Troubleshooting Fermentation -->
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">🩺 Dokter Fermentasi POC (Diagnostik Masalah)</h3>
-              <span class="card-badge">Pertolongan Pertama</span>
-            </div>
-            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
-              Pernah gagal fermentasi? Pilih gejala kerusakan yang Anda temui untuk mengetahui penyebab mikrobiologis dan langkah penyelamatannya:
-            </p>
-
-            <div class="form-group">
-              <label class="form-label">Pilih Gejala / Masalah yang Terjadi:</label>
-              <select id="trouble-symptom-select" class="form-select">
-                <option value="bau_busuk_bangkai">1. Bau Busuk Menyengat, Bau Bangkai, atau Bau Selokan</option>
-                <option value="jamur_putih_khamir">2. Muncul Selaput / Lapisan Putih Halus di Permukaan Cairan</option>
-                <option value="jamur_hijau_hitam">3. Muncul Jamur Hijau Gelap, Biru, atau Hitam Berbulu</option>
-                <option value="tong_kembung_meledak">4. Drum Menggembung Keras, Mendesah Kuat, Tutup Terlempar</option>
-                <option value="ph_tinggi_tidak_turun">5. pH Tetap Tinggi (> 5.5) Setelah 14 Hari Fermentasi</option>
-                <option value="cairan_keruh_berlumpur">6. Cairan Sangat Keruh, Mengendap Lumpur, Sering Menyumbat Sprayer</option>
-              </select>
-            </div>
-
-            <!-- Dynamic Troubleshooting Detail Card -->
-            <div id="trouble-detail-card" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:18px; box-shadow:var(--shadow-card);">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h4 id="trouble-title" style="font-size:1.0rem; color:#0f172a; font-weight:700;">-</h4>
-                <span id="trouble-risk-badge" class="risk-badge risk-warning">-</span>
-              </div>
-              <div style="font-size:0.85rem; color:#64748b; margin-bottom:12px;">
-                <strong>🔬 Penyebab Biologis:</strong>
-                <p id="trouble-cause-text" style="color:var(--text-main); margin-top:4px;"></p>
-              </div>
-              <div style="background:#f8fafc; border-left:3px solid #059669; padding:10px 12px; border-radius:var(--radius-sm); margin-bottom:12px;">
-                <strong style="color:#065f46; font-size:0.85rem;">🛠️ Langkah Penanganan Segera:</strong>
-                <ul id="trouble-solutions-list" style="padding-left:18px; margin-top:6px; font-size:0.82rem; color:var(--text-main);"></ul>
-              </div>
-              <div style="font-size:0.8rem; color:var(--text-muted);">
-                <strong>🛡️ Tindakan Pencegahan Selanjutnya:</strong>
-                <p id="trouble-prevention-text" style="margin-top:2px;"></p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Tank-Mix Compatibility -->
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">🧪 Panduan Kompatibilitas Campuran Tangki</h3>
-              <span class="card-badge">Do's & Don'ts</span>
-            </div>
-            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
-              Ketahui bahan apa saja yang <strong>boleh dicampur</strong> atau <strong>dilarang keras dicampur</strong> dengan POC di dalam satu tangki semprot:
-            </p>
-
-            <div id="tank-mix-container" style="display:flex; flex-direction:column; gap:10px;">
-              <p style="color:var(--text-muted);">Memuat panduan campuran tangki...</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===================================== -->
-      <!-- Sub-tab 6: Lab SNI & Permentan Check -->
-      <!-- ===================================== -->
-      <div id="liquid-sub-sni" class="liquid-sub-panel" style="display:none;">
-        <div class="grid-2">
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">⚖️ Uji Mutu Laboratorium POC (Permentan 261/2019)</h3>
-              <span class="card-badge">Legalitas & Kualitas</span>
-            </div>
-            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
-              Masukkan hasil uji lab sampel POC Anda untuk mengonfirmasi kelayakan komersial dan keamanan biologis sesuai regulasi nasional.
-            </p>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">C-Organik Cair (%)</label>
-                <input type="number" id="sni-c-organic" class="form-input" value="12.5" step="0.1">
-                <span style="font-size:0.75rem; color:var(--text-muted);">Baku mutu: Minimal ≥ 10.0%</span>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Total N + P₂O₅ + K₂O (%)</label>
-                <input type="number" id="sni-npk" class="form-input" value="3.5" step="0.1">
-                <span style="font-size:0.75rem; color:var(--text-muted);">Baku mutu: Rentang 2.0% - 6.0%</span>
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">Derajat Keasaman (pH)</label>
-                <input type="number" id="sni-ph" class="form-input" value="6.8" step="0.1" min="0" max="14">
-                <span style="font-size:0.75rem; color:var(--text-muted);">Baku mutu: Rentang 4.0 - 9.0</span>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Cemaran Salmonella sp.</label>
-                <select id="sni-salmonella" class="form-select">
-                  <option value="Negatif">Negatif (Bebas Salmonella)</option>
-                  <option value="Positif">Positif (Tercemar Patogen)</option>
-                </select>
-                <span style="font-size:0.75rem; color:var(--text-muted);">Baku mutu: Wajib Negatif</span>
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Cemaran Escherichia coli (CFU/ml)</label>
-              <input type="number" id="sni-ecoli" class="form-input" value="10" step="5" min="0">
-              <span style="font-size:0.75rem; color:var(--text-muted);">Baku mutu Permentan 261/2019: Maksimum &lt; 100 CFU/ml</span>
-            </div>
-            <button class="btn btn-primary" id="btn-check-liquid-sni" style="width:100%;">
-              Validasi Standar Baku Mutu POC
-            </button>
-          </div>
-
-          <div>
-            <div class="card-header">
-              <h3 class="card-title">📋 Status Sertifikasi Mutu POC</h3>
-            </div>
-            <div id="liquid-sni-result-box" style="display:none;"></div>
-            <div id="liquid-sni-placeholder" style="text-align:center; padding:50px 20px; color:var(--text-muted);">
-              <div style="font-size:3rem; margin-bottom:10px;">⚖️</div>
-              <p>Klik tombol validasi untuk mengecek kesesuaian formula POC terhadap Permentan No. 261/KPTS/SR.310/M/4/2019.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===================================== -->
-      <!-- Sub-tab 7: Fermented Chemical POC (Organo-Kimia) -->
-      <!-- ===================================== -->
-      <div id="liquid-sub-chem-poc" class="liquid-sub-panel" style="display:none;">
-        <div class="card-header">
-          <h3 class="card-title">⚗️ Formulator POC Kimia Difermentasi (Organo-Kimia Bio-Aktif)</h3>
-          <span class="card-badge">Hemat Biaya 50-70% & Ramah Tanah</span>
-        </div>
-        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:18px;">
-          Metode ilmiah fermentasi mikroorganisme untuk mengubah garam anorganik (NPK Mutiara, Urea, SP-36, KCl, ZA, MKP, KNO3) menjadi senyawa hara terkelat (<em>bio-chelated</em>) yang dingin, bebas sengatan bakar akar, tidak mudah tercuci air hujan, dan melipatgandakan serapan hara.
-        </p>
-
-        <div class="grid-2">
-          <!-- Left: Formulation Inputs -->
-          <div>
-            <div class="form-group">
-              <label class="form-label">Pilih Formula Preset atau Kustom:</label>
-              <select id="chem-preset-select" class="form-select">
-                <option value="npk_mutiara_balanced">1. POC Bio-NPK Mutiara 16-16-16 Universal (Seimbang Vegetatif-Generatif)</option>
-                <option value="urea_vegetatif_booster">2. POC Bio-Vegetatif Daun & Anakan (Tinggi N Urea + NPK + ZA)</option>
-                <option value="generatif_pk_booster">3. POC Bio-Generatif Bunga & Buah Lebat (NPK + SP-36 + KCl)</option>
-                <option value="mkp_kno3_fruit_booster">4. POC Sultan Booster Buah Manis Bebas Klor (MKP + KNO3 Putih + NPK)</option>
-                <option value="custom">5. Racikan Kustom Mandiri (Bebas Tentukan Jenis & Berat Pupuk Kimia)</option>
-              </select>
-            </div>
-
-            <!-- Volume Scaler -->
-            <div class="form-group">
-              <label class="form-label">Kapasitas Wadah Drum / Tong Fermentasi:</label>
-              <div class="chip-group" id="chem-vol-chips" style="margin-bottom:8px;">
-                <button type="button" class="chip-btn" data-cvol="20">20 L</button>
-                <button type="button" class="chip-btn" data-cvol="50">50 L</button>
-                <button type="button" class="chip-btn active" data-cvol="100">100 L</button>
-                <button type="button" class="chip-btn" data-cvol="200">200 L</button>
-              </div>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <input type="number" id="chem-vol-input" class="form-input" value="100" min="10" max="2000" step="5">
-                <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Liter</span>
-              </div>
-              <span style="font-size:0.75rem; color:var(--text-muted);">Sistem otomatis mengalokasikan 15% ruang kosong atas (headspace) untuk akumulasi gas fermentasi.</span>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Bioaktivator Inokulan Starter:</label>
-              <select id="chem-starter-select" class="form-select">
-                <option value="ROTAN Rumen Sapi">Biang ROTAN (Cairan Rumen Sapi - Bakteri Selulolitik & Penambat N)</option>
-                <option value="EM4 Pertanian">EM4 Pertanian (Lactobacillus & Khamir Ragi)</option>
-                <option value="MOL Mikroba Lokal">MOL Rebung / Bonggol Pisang / Keong Mas</option>
-                <option value="Trichoderma sp.">Biang Trichoderma sp. (Pelarut Fosfat & Bio-Fungisida)</option>
-              </select>
-            </div>
-
-            <!-- Custom Chemical Inputs (Shown only if custom preset selected) -->
-            <div id="chem-custom-box" style="display:none; background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-sm); padding:12px; margin-bottom:14px;">
-              <strong style="font-size:0.85rem; color:#0f172a; display:block; margin-bottom:8px;">🧪 Tentukan Takaran Pupuk Kimia (kg):</strong>
-              <div class="grid-2" style="font-size:0.82rem; gap:8px;">
-                <div>
-                  <label style="font-size:0.78rem; font-weight:600; color:#3b82f6;">NPK Mutiara 16-16-16 (kg)</label>
-                  <input type="number" id="chem-input-npk" class="form-input" value="3.0" min="0" step="0.5" style="padding:4px 8px;">
-                </div>
-                <div>
-                  <label style="font-size:0.78rem; font-weight:600; color:#10b981;">Urea 46% N (kg)</label>
-                  <input type="number" id="chem-input-urea" class="form-input" value="2.0" min="0" step="0.5" style="padding:4px 8px;">
-                </div>
-                <div>
-                  <label style="font-size:0.78rem; font-weight:600; color:#f59e0b;">SP-36 / Fosfat (kg)</label>
-                  <input type="number" id="chem-input-sp36" class="form-input" value="1.0" min="0" step="0.5" style="padding:4px 8px;">
-                </div>
-                <div>
-                  <label style="font-size:0.78rem; font-weight:600; color:#ef4444;">KCl / Kalium (kg)</label>
-                  <input type="number" id="chem-input-kcl" class="form-input" value="1.0" min="0" step="0.5" style="padding:4px 8px;">
-                </div>
-                <div>
-                  <label style="font-size:0.78rem; font-weight:600; color:#06b6d4;">ZA + Sulfur (kg)</label>
-                  <input type="number" id="chem-input-za" class="form-input" value="0.0" min="0" step="0.5" style="padding:4px 8px;">
-                </div>
-                <div>
-                  <label style="font-size:0.78rem; font-weight:600; color:#ec4899;">MKP / KNO3 (kg)</label>
-                  <input type="number" id="chem-input-mkp" class="form-input" value="0.0" min="0" step="0.5" style="padding:4px 8px;">
-                </div>
-              </div>
-            </div>
-
-            <button class="btn btn-primary" id="btn-calc-chem-poc" style="width:100%; font-weight:700;">
-              ⚗️ Hitung Resep Organo-Kimia & Protokol Fermentasi
-            </button>
-          </div>
-
-          <!-- Right: Results and Biological Balance -->
-          <div>
-            <div id="chem-poc-placeholder" style="text-align:center; padding:50px 20px; color:var(--text-muted);">
-              <div style="font-size:3.5rem; margin-bottom:10px;">⚗️</div>
-              <p>Pilih preset atau racikan pupuk kimia Anda, lalu klik tombol hitung untuk melihat komposisi biologis, estimasi NPK terlarut, dan analisis hemat biaya.</p>
-            </div>
-
-            <div id="chem-poc-results" style="display:none;">
-              <div class="card-header" style="margin-bottom:12px;">
-                <h4 class="card-title" id="chem-res-title" style="font-size:1.05rem; color:#0f172a;">POC Bio-NPK Mutiara</h4>
-                <span class="card-badge" id="chem-res-badge">100 L Drum</span>
-              </div>
-
-              <!-- Osmotic Safety Banner -->
-              <div id="chem-osmotic-banner" style="padding:10px 14px; border-radius:var(--radius-sm); margin-bottom:12px; font-size:0.85rem; font-weight:600;"></div>
-
-              <!-- Top Metrics 4-col -->
-              <div class="grid-4" style="gap:8px; margin-bottom:14px;">
-                <div class="metric-card" style="padding:10px 8px;">
-                  <div class="metric-title" style="font-size:0.72rem;">Volume Efektif</div>
-                  <div class="metric-value" id="chem-metric-vol" style="font-size:1.15rem; color:#047857;">85 L</div>
-                  <div class="metric-sub" id="chem-metric-headspace" style="font-size:0.7rem;">Headspace: 15 L</div>
-                </div>
-                <div class="metric-card" style="padding:10px 8px;">
-                  <div class="metric-title" style="font-size:0.72rem;">Salinitas Garam</div>
-                  <div class="metric-value" id="chem-metric-salinity" style="font-size:1.15rem; color:#0284c7;">58.8 g/L</div>
-                  <div class="metric-sub" style="font-size:0.7rem;">Batas Aman: &lt;80 g/L</div>
-                </div>
-                <div class="metric-card" style="padding:10px 8px;">
-                  <div class="metric-title" style="font-size:0.72rem;">Estimasi NPK Cair</div>
-                  <div class="metric-value" id="chem-metric-npk" style="font-size:0.92rem; color:#d97706; line-height:1.2; margin:3px 0;">0.94 - 0.94 - 0.94</div>
-                  <div class="metric-sub" style="font-size:0.7rem;">Bio-Chelated</div>
-                </div>
-                <div class="metric-card" style="padding:10px 8px;">
-                  <div class="metric-title" style="font-size:0.72rem;">HPP per Liter</div>
-                  <div class="metric-value" id="chem-metric-cost" style="font-size:1.15rem; color:#059669;">Rp 1.820</div>
-                  <div class="metric-sub" id="chem-metric-savings" style="font-size:0.7rem; color:#16a34a; font-weight:700;">Hemat 62%</div>
-                </div>
-              </div>
-
-              <!-- Ingredients Table -->
-              <div style="font-size:0.85rem; font-weight:700; color:#0f172a; margin-bottom:6px;">📋 Komposisi Bahan Pupuk Kimia & Biologis:</div>
-              <table class="sni-table" style="font-size:0.8rem; margin-bottom:12px;">
-                <thead>
-                  <tr>
-                    <th>Bahan Formulasi</th>
-                    <th>Takaran</th>
-                    <th>Fungsi / Peran Agroteknis</th>
-                    <th>Estimasi Biaya</th>
-                  </tr>
-                </thead>
-                <tbody id="chem-ingredients-tbody"></tbody>
-              </table>
-
-              <!-- SOP Fermentasi & Dosis Aplikasi -->
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-sm); padding:12px; margin-bottom:10px;">
-                <strong style="color:#047857; font-size:0.85rem;">⏳ SOP Fermentasi & Degassing (7 - 10 Hari):</strong>
-                <ol id="chem-protocol-list" style="margin:6px 0 10px 18px; font-size:0.8rem; color:#334155; line-height:1.4;"></ol>
-                <div style="font-size:0.8rem; color:#64748b; font-style:italic;" id="chem-maturation-text"></div>
-              </div>
-
-              <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:var(--radius-sm); padding:12px;">
-                <strong style="color:#065f46; font-size:0.85rem;">🚜 Panduan Dosis & Metode Aplikasi Lapangan:</strong>
-                <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; font-size:0.82rem;">
-                  <div style="flex:1; min-width:200px;">
-                    <div style="font-weight:700; color:#047857;">💧 Aplikasi Kocor (Akar & Piringan):</div>
-                    <p style="margin:2px 0; color:#064e3b;" id="chem-dose-kocor">10 - 20 ml / Liter air (1 gelas aqua per 10 L air)</p>
-                    <span style="font-size:0.75rem; color:#64748b;">Kocor 200 ml per lubang tanam tiap 7–10 hari</span>
-                  </div>
-                  <div style="flex:1; min-width:200px;">
-                    <div style="font-weight:700; color:#047857;">🚿 Aplikasi Semprot (Foliar Daun):</div>
-                    <p style="margin:2px 0; color:#064e3b;" id="chem-dose-semprot">3 - 5 ml / Liter air (50 - 80 ml / tangki 16L)</p>
-                    <span style="font-size:0.75rem; color:#64748b;">Wajib disaring kain kasa halus. Semprot pagi 06.00-09.00</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div class="header-status">
+        <div class="badge-live" id="server-status-badge" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="server-status-text">Memeriksa server...</span>
         </div>
       </div>
     </div>
-  </section>
+  </header>
 
+  <main class="container" id="main-content">
+    <section class="hero-section">
+      <h1 class="hero-title">
+        Formulasi Presisi <span class="gradient-text">Pupuk Organik Padat &amp; Cair</span>
+      </h1>
+      <p class="hero-desc">
+        Hitung rasio C/N, kadar N-P-K, dosis lapangan, dan HPP produksi pupuk organik padat maupun cair sesuai baku mutu
+        SNI 19-7030-2004 dan Permentan 261/2019.
+      </p>
 
-  <!-- TAB 3: KALKULATOR BISNIS & HPP -->
- <!-- ========================================== -->
- <section id="tab-economics" class="tab-panel">
- <div class="glass-card">
- <div class="card-header">
- <h3 class="card-title"> Analisis Kelayakan Finansial & HPP (Harga Pokok Produksi)</h3>
- <span class="card-badge">Break-Even & Profit Margin</span>
- </div>
+      <div class="master-tabs" id="master-tabs" role="tablist" aria-label="Modul utama formulasi pupuk">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-solid"
+          data-target="tab-solid" id="tab-btn-solid" tabindex="0">
+          <span>1. Pupuk Organik Padat (Kompos &amp; Bokashi)</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-liquid"
+          data-target="tab-liquid" id="tab-btn-liquid" tabindex="-1">
+          <span>2. Pupuk Organik Cair (POC &amp; Bioaktivator)</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-economics"
+          data-target="tab-economics" id="tab-btn-economics" tabindex="-1">
+          <span>3. Analisis Bisnis &amp; HPP Produksi</span>
+        </button>
+      </div>
+    </section>
 
- <div class="grid-2">
- <div>
- <div class="form-group">
- <label class="form-label">Tipe Produk</label>
- <select id="eco-type" class="form-select">
- <option value="Padat (kg)">Pupuk Kompos / Bokashi Padat (Satuan: kg)</option>
- <option value="Cair (Liter)">Pupuk Organik Cair / POC (Satuan: Liter / Botol)</option>
- </select>
- </div>
+    <!-- TAB 1: PUPUK ORGANIK PADAT -->
+    <section id="tab-solid" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-solid">
+      <div class="glass-card" style="margin-bottom: 24px;">
+        <div class="sub-tabs solid-sub-tabs" role="tablist" aria-label="Sub-modul pupuk padat">
+          <button type="button" class="sub-tab-btn active" role="tab" aria-selected="true"
+            aria-controls="solid-sub-calc" data-subtarget="solid-sub-calc" id="subtab-solid-calc" tabindex="0">
+            Formulator &amp; Analisis C/N
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" aria-controls="solid-sub-opt"
+            data-subtarget="solid-sub-opt" id="subtab-solid-opt" tabindex="-1">
+            Optimasi Rasio Bahan
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" aria-controls="solid-sub-recipes"
+            data-subtarget="solid-sub-recipes" id="subtab-solid-recipes" tabindex="-1">
+            Referensi Resep Bokashi
+          </button>
+        </div>
 
- <div class="grid-2">
- <div class="form-group">
- <label class="form-label">Target Volume Batch</label>
- <input type="number" id="eco-volume" class="form-input" value="1000" step="50">
- </div>
- <div class="form-group">
- <label class="form-label">Target Harga Jual (Rp / unit)</label>
- <input type="number" id="eco-price" class="form-input" value="2500" step="100">
- </div>
- </div>
+        <!-- Sub-tab 1: Formulator & C/N -->
+        <div id="solid-sub-calc" class="solid-sub-panel" role="tabpanel" aria-labelledby="subtab-solid-calc">
+          <div class="grid-2">
+            <div>
+              <div class="card-header">
+                <h2 class="card-title">Racik Bahan Baku Limbah</h2>
+                <span class="card-badge">Hitung Otomatis</span>
+              </div>
 
- <div style="font-size:0.9rem; font-weight:700; color:#38bdf8; margin:14px 0 8px 0;">Biaya Operasional Batch (OPEX):</div>
- <div class="grid-2">
- <div class="form-group">
- <label class="form-label">Bahan Baku Utama (Rp)</label>
- <input type="number" id="eco-raw-cost" class="form-input" value="250000" step="10000">
- </div>
- <div class="form-group">
- <label class="form-label">Bioaktivator & Molase (Rp)</label>
- <input type="number" id="eco-bio-cost" class="form-input" value="80000" step="5000">
- </div>
- </div>
- <div class="grid-2">
- <div class="form-group">
- <label class="form-label">Upah Tenaga Kerja (Rp)</label>
- <input type="number" id="eco-labor-cost" class="form-input" value="300000" step="20000">
- </div>
- <div class="form-group">
- <label class="form-label">Kemasan & Energi (Rp)</label>
- <input type="number" id="eco-pack-cost" class="form-input" value="150000" step="10000">
- </div>
- </div>
+              <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
+                Atur berat bahan baku (kg) yang tersedia. Sistem otomatis menghitung akumulasi C, N, P, K, dan rasio C/N
+                awal.
+              </p>
 
- <div style="font-size:0.9rem; font-weight:700; color:#facc15; margin:14px 0 8px 0;">Investasi Mesin & Alat (CAPEX):</div>
- <div class="grid-2">
- <div class="form-group">
- <label class="form-label">Total CAPEX Mesin/Alat (Rp)</label>
- <input type="number" id="eco-capex" class="form-input" value="10000000" step="500000">
- </div>
- <div class="form-group">
- <label class="form-label">Masa Penyusutan (Bulan)</label>
- <input type="number" id="eco-dep-months" class="form-input" value="36" min="1" max="120">
- </div>
- </div>
+              <div class="materials-selector" id="solid-materials-list">
+                <p style="color:var(--text-muted);">Memuat database bahan...</p>
+              </div>
 
- 
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label class="form-label">Siklus Batch per Bulan</label>
-                            <input type="number" id="eco-batches-month" class="form-input" value="2.0" step="0.5" min="0.5">
-                            <span style="font-size:0.75rem; color:var(--text-muted);">Contoh: 2 batch/bln untuk siklus 14 hari</span>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Overhead Tetap per Batch (Rp)</label>
-                            <input type="number" id="eco-overhead-cost" class="form-input" value="100000" step="10000">
-                        </div>
+              <div class="form-group slider-panel">
+                <label class="form-label" for="solid-days-input"
+                  style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                  <span>Simulasi Durasi Fermentasi:</span>
+                  <strong id="solid-days-display" class="metric-sky">Hari ke-0 (Campuran Awal)</strong>
+                </label>
+                <input type="range" min="0" max="28" value="0" step="1" id="solid-days-input" style="width:100%;">
+                <div class="slider-ticks">
+                  <span>Hari 0</span>
+                  <span>Hari 4 (Termofilik)</span>
+                  <span>Hari 14 (Pendinginan)</span>
+                  <span>Hari 21+ (Matang SNI)</span>
+                </div>
+              </div>
+            </div>
+
+            <div aria-live="polite">
+              <div class="card-header">
+                <h2 class="card-title">Evaluasi Kualitas &amp; Profil Hara</h2>
+                <span class="card-badge" id="solid-suitability-badge">Hasil Terkini</span>
+              </div>
+
+              <div id="solid-calc-error" class="alert-error" role="alert" style="display:none; margin-bottom:14px;"></div>
+
+              <div class="grid-4" style="margin-bottom: 20px;">
+                <div class="metric-box">
+                  <div class="metric-label">Total Berat</div>
+                  <div class="metric-value metric-emerald" id="solid-weight-metric">0 kg</div>
+                  <div class="metric-sub info">Bahan Siap Kompos</div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-label">Profil N-P-K</div>
+                  <div class="metric-value metric-sky" id="solid-npk-metric" style="font-size:1.05rem;">0% - 0% - 0%</div>
+                  <div class="metric-sub">Kadar Kering</div>
+                </div>
+                <div class="metric-box metric-primary">
+                  <div class="metric-label">Rasio C/N</div>
+                  <div class="metric-value metric-amber" id="solid-cn-metric">0:1</div>
+                  <div class="metric-sub" id="solid-cn-sub">Awal: -</div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-label">Fase Suhu</div>
+                  <div class="metric-value metric-rose" id="solid-phase-metric" style="font-size:1.0rem;">25 - 30 °C</div>
+                  <div class="metric-sub" id="solid-phase-sub">Mesofilik</div>
+                </div>
+              </div>
+
+              <div id="solid-suitability-note" class="info-callout" style="margin-bottom:16px;">
+                <strong>Karakter Pupuk:</strong> Masukkan berat bahan untuk evaluasi.
+              </div>
+
+              <div class="grid-2" style="margin-bottom:20px;">
+                <div>
+                  <div class="section-subhead">Kadar Unsur Hara Makro (%)</div>
+                  <div class="chart-container">
+                    <canvas id="solid-npk-canvas" role="img" aria-label="Grafik kadar unsur hara makro N, P2O5, dan K2O"></canvas>
+                  </div>
+                </div>
+                <div>
+                  <div class="section-subhead">Kurva Penurunan C/N (Degradasi)</div>
+                  <div class="chart-container">
+                    <canvas id="solid-cn-canvas" role="img" aria-label="Grafik kurva penurunan rasio C/N selama fermentasi"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="section-subhead">Validasi Standar Mutu Kompos (SNI 19-7030-2004)</h3>
+                <div class="table-responsive">
+                  <table class="sni-table">
+                    <thead>
+                      <tr>
+                        <th>Parameter Mutu</th>
+                        <th>Hasil Hitung</th>
+                        <th>Baku Mutu SNI</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="solid-sni-tbody">
+                      <tr>
+                        <td colspan="4" style="text-align:center; color:var(--text-muted);">Menunggu input formula...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab 2: Optimasi Rasio Bahan -->
+        <div id="solid-sub-opt" class="solid-sub-panel" role="tabpanel" aria-labelledby="subtab-solid-opt"
+          style="display:none;">
+          <div class="grid-2">
+            <div>
+              <div class="card-header">
+                <h2 class="card-title">Optimasi Takaran Bahan (SPG)</h2>
+                <span class="card-badge">Optimasi Matematis</span>
+              </div>
+              <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:16px;">
+                Masukkan stok bahan yang Anda miliki untuk menghitung <strong>berapa kilogram tiap bahan yang perlu
+                  dicampur</strong> agar mencapai rasio C/N dan target hara secara matematis.
+              </p>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="opt-target-weight">Target Berat Total (kg)</label>
+                  <input type="number" id="opt-target-weight" class="form-input" value="1000" min="11" step="50">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="opt-target-cn">Target Rasio C/N Awal</label>
+                  <input type="number" id="opt-target-cn" class="form-input" value="28.0" min="10" max="50" step="0.5">
+                  <span style="font-size:0.78rem; color:var(--text-muted);">Ideal pengomposan: 25 - 30</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="opt-priority">Prioritas Nutrisi</label>
+                <select id="opt-priority" class="form-select">
+                  <option value="balanced">Seimbang (Umum / Pembenah Tanah)</option>
+                  <option value="high_n">Tinggi Nitrogen (Fase Vegetatif / Sayuran)</option>
+                  <option value="high_p">Tinggi Fosfor (Fase Pembungaan / Generatif)</option>
+                  <option value="high_k">Tinggi Kalium (Fase Pembesaran Buah &amp; Bobot)</option>
+                </select>
+              </div>
+
+              <fieldset class="form-group checkbox-fieldset">
+                <legend>Pilih Bahan Baku yang Tersedia (Min. 2 Bahan)</legend>
+
+                <div class="checkbox-group-title">Kotoran Ternak</div>
+                <div class="checkbox-grid" style="margin-bottom:8px;">
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox" value="Kotoran Sapi"
+                      checked> Kotoran Sapi</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Kotoran Ayam (Broiler/Petelur)" checked> Kotoran Ayam</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Kotoran Kambing/Domba"> Kotoran Kambing</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Guano (Kotoran Kelelawar)"> Guano Kelelawar</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Kotoran Kelinci (Padat)"> Kohe Kelinci</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Kotoran Burung Puyuh"> Kohe Puyuh</label>
+                </div>
+
+                <div class="checkbox-group-title">Karbon, Bulking &amp; Mineral</div>
+                <div class="checkbox-grid" style="margin-bottom:8px;">
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox" value="Sekam Padi Mentah"
+                      checked> Sekam Mentah</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox" value="Arang Sekam Padi">
+                    Arang Sekam</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Jerami Padi (Cacah)"> Jerami Padi</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Dedak Padi Halus (Katul)" checked> Dedak Padi</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox" value="Abu Kayu Dapur">
+                    Abu Kayu</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Dolomit (Kapur Pertanian)"> Dolomit</label>
+                </div>
+
+                <div class="checkbox-group-title">Limbah Pasar, Dapur &amp; Agro-Industri</div>
+                <div class="checkbox-grid" style="max-height:180px; overflow-y:auto; padding-right:4px;">
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Sampah Sayuran Hijau (Limbah Pasar & Dapur)"> Sampah Sayuran Hijau</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Sampah Kulit Buah-Buahan (Sisa Pasar/Jus)"> Sampah Kulit Buah</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Sampah Sisa Makanan Dapur (Food Waste)"> Sisa Makanan Dapur</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Ampas Kopi (Spent Coffee Grounds)"> Ampas Kopi</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Ampas Tahu Basah (Limbah Industri Tahu)"> Ampas Tahu</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Limbah Baglog Jamur Tiram (Bekas Media)"> Baglog Jamur Bekas</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Sampah Daun Kering / Serasah Kebun"> Daun Kering / Serasah</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Eceng Gondok (Cacahan Gulma Rawa)"> Eceng Gondok</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Tandan Kosong Kelapa Sawit (TKKS Cacah)"> TKKS Sawit</label>
+                  <label class="checkbox-item"><input type="checkbox" class="opt-mat-checkbox"
+                      value="Limbah Kulit Bawang Merah & Putih"> Kulit Bawang</label>
+                </div>
+              </fieldset>
+
+              <div id="opt-validation-error" class="alert-error" role="alert" style="display:none; margin-bottom:10px;"></div>
+
+              <button type="button" class="btn btn-primary" id="btn-run-optimizer" style="width:100%; margin-top:8px;">
+                Hitung Takaran Optimal
+              </button>
+            </div>
+
+            <div aria-live="polite">
+              <div class="card-header">
+                <h2 class="card-title">Rekomendasi Takaran Optimal</h2>
+              </div>
+              <div id="opt-results-box" style="display:none;"></div>
+              <div id="opt-placeholder" class="placeholder-panel">
+                <p>Klik tombol <strong>"Hitung Takaran Optimal"</strong> untuk memproses formulasi matematis berbasis
+                  pembatas C/N dan hara.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab 3: Solid Presets -->
+        <div id="solid-sub-recipes" class="solid-sub-panel" role="tabpanel" aria-labelledby="subtab-solid-recipes"
+          style="display:none;">
+          <div class="card-header">
+            <h2 class="card-title">Referensi Formula Bokashi</h2>
+            <span class="card-badge">Acuan Kompos SNI 19-7030-2004</span>
+          </div>
+          <div id="solid-recipes-container">
+            <p style="color:var(--text-muted);">Memuat resep...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PUPUK ORGANIK CAIR -->
+    <section id="tab-liquid" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-liquid">
+      <div class="glass-card" style="margin-bottom: 24px;">
+        <div class="sub-tabs liquid-sub-tabs" role="tablist" aria-label="Sub-modul pupuk organik cair">
+          <button type="button" class="sub-tab-btn active" role="tab" aria-selected="true"
+            aria-controls="liquid-sub-brew" data-subtarget="liquid-sub-brew" id="subtab-liquid-brew" tabindex="0">
+            Formulator Batch POC
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false"
+            aria-controls="liquid-sub-schedule" data-subtarget="liquid-sub-schedule" id="subtab-liquid-schedule"
+            tabindex="-1">
+            Dosis &amp; Kalender Lapangan (HST)
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" aria-controls="liquid-sub-recipes"
+            data-subtarget="liquid-sub-recipes" id="subtab-liquid-recipes" tabindex="-1">
+            Resep POC Spesialis
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" aria-controls="liquid-sub-mol"
+            data-subtarget="liquid-sub-mol" id="subtab-liquid-mol" tabindex="-1">
+            Bank MOL &amp; Hormon ZPT
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false"
+            aria-controls="liquid-sub-troubleshoot" data-subtarget="liquid-sub-troubleshoot"
+            id="subtab-liquid-troubleshoot" tabindex="-1">
+            Diagnostik POC &amp; Campuran Tangki
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" aria-controls="liquid-sub-sni"
+            data-subtarget="liquid-sub-sni" id="subtab-liquid-sni" tabindex="-1">
+            Cek Mutu Lab (Permentan 261)
+          </button>
+          <button type="button" class="sub-tab-btn" role="tab" aria-selected="false"
+            aria-controls="liquid-sub-chem-poc" data-subtarget="liquid-sub-chem-poc" id="subtab-liquid-chem-poc"
+            tabindex="-1">
+            POC Kimia Difermentasi
+          </button>
+        </div>
+
+        <!-- Sub-tab 1: Batch Formulator -->
+        <div id="liquid-sub-brew" class="liquid-sub-panel" role="tabpanel" aria-labelledby="subtab-liquid-brew">
+          <div class="grid-2">
+            <div>
+              <div class="card-header">
+                <h2 class="card-title">Racik Formulasi Batch Tong / Drum</h2>
+                <span class="card-badge">Skala 10L - 1000L</span>
+              </div>
+              <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
+                Pilih volume wadah fermentasi dan fokus target nutrisi. Sistem otomatis mengalokasikan ruang udara
+                (headspace 15%), rasio cairan dasar, biomassa hara, dan pakan mikroba.
+              </p>
+
+              <div class="form-group">
+                <label class="form-label" for="brew-vol-input">Kapasitas Drum / Wadah Fermentasi (Liter)</label>
+                <div class="chip-group" id="brew-vol-chips">
+                  <button type="button" class="chip-btn" data-vol="20" aria-pressed="false">Galon 20L</button>
+                  <button type="button" class="chip-btn" data-vol="50" aria-pressed="false">Jerigen 50L</button>
+                  <button type="button" class="chip-btn active" data-vol="100" aria-pressed="true">Drum Biru 100L</button>
+                  <button type="button" class="chip-btn" data-vol="200" aria-pressed="false">Drum Standar 200L</button>
+                  <button type="button" class="chip-btn" data-vol="1000" aria-pressed="false">Toren IBC 1000L</button>
+                </div>
+                <input type="number" id="brew-vol-input" class="form-input" value="100" min="5" max="5000" step="5">
+                <span style="font-size:0.78rem; color:var(--text-muted);">Masukkan volume kapasitas total wadah yang
+                  Anda miliki.</span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="brew-purpose-select">Fokus Target Nutrisi &amp; Fungsi Agroteknis</label>
+                <select id="brew-purpose-select" class="form-select">
+                  <option value="all_purpose">POC All-Purpose Komplit (Nutrisi Seimbang &amp; Probiotik Tanah)</option>
+                  <option value="vegetatif_n">POC Booster Vegetatif (Tinggi Nitrogen, Daun Lebar &amp; Sitokinin)</option>
+                  <option value="generatif_pk">POC Booster Generatif (Tinggi Kalium, Fosfor &amp; Kalsium Buah)</option>
+                  <option value="fish_amino">POC Asam Amino Ikan Laut / FAA (Regenerasi Sel &amp; Anti-Stres)</option>
+                  <option value="psb">POC Bakteri Fotosintesis / PSB (Rhodopseudomonas - Tenaga Surya)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="brew-ftype-select">Metode Fermentasi</label>
+                <select id="brew-ftype-select" class="form-select">
+                  <option value="anaerob">Fermentasi Anaerobik Kedap Udara (Drum Tertutup / Sistem Airlock)</option>
+                  <option value="aerob">Fermentasi Aerobik / Paparan Terang (Botol Transparan / Aerator)</option>
+                </select>
+              </div>
+
+              <button type="button" class="btn btn-primary" id="btn-calc-batch-brew" style="width:100%; margin-top:8px;">
+                Hitung Takaran Batch &amp; Panduan Fermentasi
+              </button>
+            </div>
+
+            <div aria-live="polite">
+              <div class="card-header">
+                <h2 class="card-title">Rincian Komposisi &amp; Standar Batch</h2>
+                <span class="card-badge" id="brew-badge-purpose">Formula Siap Seduh</span>
+              </div>
+
+              <div id="brew-error-box" class="alert-error" role="alert" style="display:none; margin-bottom:14px;"></div>
+
+              <div id="brew-placeholder" class="placeholder-panel">
+                <p>Pilih kapasitas wadah drum Anda dan klik <strong>"Hitung Takaran Batch"</strong> untuk
+                  memformulasikan resep presisi.</p>
+              </div>
+
+              <div id="brew-results-box" style="display:none;">
+                <div class="grid-4" style="margin-bottom: 16px;">
+                  <div class="metric-box metric-primary">
+                    <div class="metric-label">Volume Efektif</div>
+                    <div class="metric-value metric-emerald" id="brew-metric-eff">85 L</div>
+                    <div class="metric-sub info">Hasil Panen Bersih</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Headspace Gas</div>
+                    <div class="metric-value metric-amber" id="brew-metric-headspace">15 L</div>
+                    <div class="metric-sub">Penyangga Gas Aman</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Estimasi N-P-K</div>
+                    <div class="metric-value metric-sky" id="brew-metric-npk" style="font-size:0.95rem;">2.5 - 1.8 - 2.2</div>
+                    <div class="metric-sub">Bahan Siap Serap</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">HPP / Liter</div>
+                    <div class="metric-value" id="brew-metric-cost" style="font-size:1.05rem;">Rp 2.400</div>
+                    <div class="metric-sub">Biaya Bahan Baku</div>
+                  </div>
+                </div>
+
+                <div style="margin-bottom:16px;">
+                  <h3 class="section-subhead">Takaran Bahan Baku Presisi</h3>
+                  <div class="table-responsive">
+                    <table class="sni-table">
+                      <thead>
+                        <tr>
+                          <th>Bahan Baku</th>
+                          <th>Takaran</th>
+                          <th>Kategori</th>
+                          <th>Fungsi Biologis</th>
+                          <th>Est. Biaya</th>
+                        </tr>
+                      </thead>
+                      <tbody id="brew-ingredients-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div id="brew-degas-box" class="info-callout callout-warning" style="margin-bottom:14px;">
+                  <strong>Protokol Pelepasan Gas (Degassing):</strong>
+                  <p id="brew-degas-text" style="font-size:0.86rem; margin-top:4px;"></p>
+                </div>
+
+                <div class="surface-subtle" style="margin-bottom:14px;">
+                  <strong style="color:var(--primary-dark); font-size:0.9rem;">Prosedur Pembuatan &amp; Fermentasi:</strong>
+                  <ol id="brew-steps-list" class="step-list" style="margin-top:8px; font-size:0.86rem;"></ol>
+                </div>
+
+                <div class="surface-subtle" style="background:#ffffff;">
+                  <strong style="color:var(--text-main); font-size:0.9rem;">Tanda-Tanda POC Matang (Siap Panen):</strong>
+                  <ul id="brew-indicators-list"
+                    style="margin-top:8px; padding-left:18px; font-size:0.86rem; color:var(--text-muted);"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab 2: Field Schedule & Dosing -->
+        <div id="liquid-sub-schedule" class="liquid-sub-panel" role="tabpanel" aria-labelledby="subtab-liquid-schedule"
+          style="display:none;">
+          <div class="grid-2">
+            <div>
+              <div class="card-header">
+                <h2 class="card-title">Perencana Dosis &amp; Jadwal Musim Tanam</h2>
+                <span class="card-badge">Fase Tumbuh HST</span>
+              </div>
+
+              <div class="mode-switcher" style="margin-bottom:16px;">
+                <button type="button" class="btn btn-sm btn-primary" id="mode-btn-field" aria-pressed="true"
+                  style="flex:1;">Skala Lahan (m² / Ha) &amp; Kalender HST</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="mode-btn-tank" aria-pressed="false"
+                  style="flex:1;">Kalkulator Tangki Solo (14-16L)</button>
+              </div>
+
+              <div id="schedule-field-inputs">
+                <div class="form-group">
+                  <label class="form-label" for="field-crop-select">Pilih Komoditas Tanaman</label>
+                  <select id="field-crop-select" class="form-select">
+                    <option value="Padi Sawah">Padi Sawah (Fase Anakan, Bunting &amp; Pengisian Bulir)</option>
+                    <option value="Cabai & Tomat">Cabai &amp; Hortikultura Buah (Vegetatif, Bunga &amp; Buah Lebat)</option>
+                    <option value="Bawang Merah">Bawang Merah (Anakan Rumpun &amp; Pembesaran Umbi)</option>
+                    <option value="Sayuran Daun">Sayuran Daun (Bayam, Kangkung, Pakcoy, Selada)</option>
+                    <option value="Melon & Semangka">Melon &amp; Semangka (Pembungaan &amp; Pemanisan Netting)</option>
+                    <option value="Jagung">Jagung Hibrida / Jagung Manis</option>
+                    <option value="Tanaman Keras / Sawit">Tanaman Keras / Perkebunan Kelapa Sawit</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="field-area-input">Luas Lahan Budidaya (m²)</label>
+                  <div class="chip-group" id="field-area-chips">
+                    <button type="button" class="chip-btn" data-area="500" aria-pressed="false">500 m²</button>
+                    <button type="button" class="chip-btn active" data-area="1000" aria-pressed="true">1.000 m² (10 Ru)</button>
+                    <button type="button" class="chip-btn" data-area="2500" aria-pressed="false">2.500 m²</button>
+                    <button type="button" class="chip-btn" data-area="5000" aria-pressed="false">5.000 m² (0.5 Ha)</button>
+                    <button type="button" class="chip-btn" data-area="10000" aria-pressed="false">10.000 m² (1 Hektar)</button>
+                  </div>
+                  <input type="number" id="field-area-input" class="form-input" value="1000" min="10" max="500000"
+                    step="50">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="field-tank-cap-select">Kapasitas Tangki Semprot Anda (Liter)</label>
+                  <select id="field-tank-cap-select" class="form-select">
+                    <option value="14">14 Liter (Tangki Solo Klasik)</option>
+                    <option value="16" selected>16 Liter (Tangki Elektrik Standar)</option>
+                    <option value="20">20 Liter (Tangki Knapsack Besar)</option>
+                  </select>
+                </div>
+
+                <button type="button" class="btn btn-primary" id="btn-calc-field-schedule"
+                  style="width:100%; margin-top:8px;">
+                  Susun Kalender Aplikasi &amp; Kebutuhan Musim
+                </button>
+              </div>
+
+              <div id="schedule-tank-inputs" style="display:none;">
+                <div class="form-group">
+                  <label class="form-label" for="dose-poc-type">Jenis Pupuk Cair</label>
+                  <select id="dose-poc-type" class="form-select">
+                    <option value="POC ROTAN Premium">POC ROTAN Premium (Nutrisi Lengkap)</option>
+                    <option value="POC Urine Kelinci (Liquid Gold)">POC Urine Kelinci (Tinggi Nitrogen)</option>
+                    <option value="POC Empon-Empon Plus">POC Empon-Empon (Bio-Fungisida &amp; Imun)</option>
+                    <option value="POC Kalium Kalsium Buah">POC Kalium &amp; Kalsium (Bunga &amp; Buah)</option>
+                    <option value="POC Asam Amino Ikan">POC Asam Amino Ikan Laut (FAA)</option>
+                    <option value="POC Bakteri Fotosintesis PSB">POC PSB (Rhodopseudomonas)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="dose-crop">Komoditas Tanaman</label>
+                  <select id="dose-crop" class="form-select">
+                    <option value="Sayuran Daun">Sayuran Daun (Bayam, Kangkung, Pakcoy, Selada)</option>
+                    <option value="Padi">Tanaman Padi (Fase Vegetatif / Pembentukan Anakan)</option>
+                    <option value="Buah & Hortikultura">Hortikultura Buah (Cabai, Tomat, Melon, Semangka)</option>
+                    <option value="Tanaman Keras & Sawit">Tanaman Keras / Perkebunan Kelapa Sawit</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="dose-method">Metode Aplikasi</label>
+                  <select id="dose-method" class="form-select">
+                    <option value="Semprot Daun (Spraying)">Semprot Daun (Spraying Kabut Halus)</option>
+                    <option value="Kocor Akar (Drenching)">Kocor Lubang Tanam / Piringan Akar (Drenching)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="dose-vol">Kapasitas Tangki / Ember Air (Liter)</label>
+                  <input type="number" id="dose-vol" class="form-input" value="16" min="1" max="1000" step="1">
+                </div>
+
+                <button type="button" class="btn btn-primary" id="btn-calc-dose" style="width:100%;">
+                  Hitung Takaran Tangki &amp; Konsentrasi
+                </button>
+              </div>
+            </div>
+
+            <div aria-live="polite">
+              <div class="card-header">
+                <h2 class="card-title">Rekomendasi Jadwal &amp; Dosis</h2>
+                <span class="card-badge" id="schedule-output-badge">Hasil Analisis</span>
+              </div>
+
+              <div id="schedule-error-box" class="alert-error" role="alert" style="display:none; margin-bottom:14px;"></div>
+
+              <div id="field-schedule-results" style="display:none;">
+                <div class="grid-3" style="margin-bottom:14px;">
+                  <div class="metric-box metric-primary">
+                    <div class="metric-label">Total POC Semusim</div>
+                    <div class="metric-value metric-emerald" id="field-metric-poc">0 L</div>
+                    <div class="metric-sub info" id="field-metric-poc-sub">Kebutuhan Lahan</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Air Pelarut Total</div>
+                    <div class="metric-value metric-sky" id="field-metric-water">0 L</div>
+                    <div class="metric-sub" id="field-metric-water-sub">Semprot Kabut</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Putaran Semprot</div>
+                    <div class="metric-value metric-amber" id="field-metric-rounds">5 Fase</div>
+                    <div class="metric-sub">Hingga Panen</div>
+                  </div>
+                </div>
+
+                <div id="field-savings-box" class="info-callout" style="margin-bottom:14px;">
+                  <strong>Efisiensi Pupuk:</strong> <span id="field-savings-text"></span>
+                </div>
+
+                <div class="section-subhead">Tahapan Aplikasi Berbasis Umur Tanaman (HST):</div>
+                <div class="timeline-container" id="field-timeline-container"></div>
+
+                <div class="surface-subtle" style="margin-top:14px;">
+                  <strong style="color:var(--text-main); font-size:0.88rem;">5 Aturan Aplikasi POC di Lapangan:</strong>
+                  <ul id="field-rules-list"
+                    style="padding-left:18px; margin-top:6px; font-size:0.84rem; color:var(--text-muted);"></ul>
+                </div>
+              </div>
+
+              <div id="dose-result-box" style="display:none;"></div>
+
+              <div id="schedule-placeholder" class="placeholder-panel">
+                <p>Tentukan komoditas dan luas lahan, lalu klik <strong>"Susun Kalender Aplikasi"</strong> untuk melihat
+                  rencana jadwal penyemprotan.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab 3: POC Recipes -->
+        <div id="liquid-sub-recipes" class="liquid-sub-panel" role="tabpanel" aria-labelledby="subtab-liquid-recipes"
+          style="display:none;">
+          <div class="card-header">
+            <h2 class="card-title">Ensiklopedia Resep Pupuk Organik Cair (POC)</h2>
+            <span class="card-badge">10 Formula Dinamis</span>
+          </div>
+
+          <div class="info-callout" style="margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <strong style="color:var(--primary-dark); font-size:0.92rem;">Skala Volume Resep Dinamis</strong>
+                <p style="font-size:0.84rem; color:var(--primary-dark); margin-top:2px;">
+                  Pilih atau ketik kapasitas wadah drum Anda. Seluruh takaran bahan di bawah otomatis dikalkulasikan
+                  ulang secara proporsional.
+                </p>
+              </div>
+              <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+                <label for="recipe-global-scale-input"
+                  style="font-size:0.85rem; font-weight:600; color:var(--primary-dark);">Kapasitas Wadah:</label>
+                <div class="chip-group" id="recipe-global-scale-chips" style="margin:0;">
+                  <button type="button" class="chip-btn" data-rvol="5" aria-pressed="false">5 L</button>
+                  <button type="button" class="chip-btn" data-rvol="10" aria-pressed="false">10 L</button>
+                  <button type="button" class="chip-btn active" data-rvol="20" aria-pressed="true">20 L</button>
+                  <button type="button" class="chip-btn" data-rvol="50" aria-pressed="false">50 L</button>
+                  <button type="button" class="chip-btn" data-rvol="100" aria-pressed="false">100 L</button>
+                  <button type="button" class="chip-btn" data-rvol="200" aria-pressed="false">200 L</button>
+                </div>
+                <div style="display:inline-flex; align-items:center; gap:6px;">
+                  <input type="number" id="recipe-global-scale-input" class="form-input" value="20" min="1" max="5000"
+                    style="width:82px; text-align:center; font-weight:700; color:var(--primary-dark);">
+                  <span style="font-size:0.84rem; color:var(--text-muted); font-weight:600;">Liter</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+            <div class="chip-group" id="recipe-filter-chips" style="margin:0;">
+              <button type="button" class="chip-btn active" data-filter="all" aria-pressed="true">Semua Resep</button>
+              <button type="button" class="chip-btn" data-filter="vegetatif" aria-pressed="false">Vegetatif &amp; Daun</button>
+              <button type="button" class="chip-btn" data-filter="generatif" aria-pressed="false">Generatif &amp; Buah</button>
+              <button type="button" class="chip-btn" data-filter="proteksi" aria-pressed="false">Proteksi &amp; Imun</button>
+              <button type="button" class="chip-btn" data-filter="spesialis" aria-pressed="false">Spesialis &amp; Enzim</button>
+            </div>
+            <div class="recipe-search-wrap">
+              <label for="recipe-search-input" class="sr-only">Cari bahan atau formula POC</label>
+              <input type="text" id="recipe-search-input" class="form-input" placeholder="Cari bahan atau formula...">
+            </div>
+          </div>
+
+          <div id="liquid-recipes-container">
+            <p style="color:var(--text-muted);">Memuat koleksi resep...</p>
+          </div>
+        </div>
+
+        <!-- Sub-tab 4: MOL & ZPT -->
+        <div id="liquid-sub-mol" class="liquid-sub-panel" role="tabpanel" aria-labelledby="subtab-liquid-mol"
+          style="display:none;">
+          <div class="card-header">
+            <h2 class="card-title">Bank Mikro Organisme Lokal (MOL) &amp; Hormon ZPT Nabati</h2>
+            <span class="card-badge">8 Isolat Biologis</span>
+          </div>
+
+          <div class="chip-group" id="mol-filter-chips" style="margin-bottom:16px;">
+            <button type="button" class="chip-btn active" data-molfilter="all" aria-pressed="true">Semua MOL</button>
+            <button type="button" class="chip-btn" data-molfilter="sitokinin" aria-pressed="false">Sitokinin (Tunas)</button>
+            <button type="button" class="chip-btn" data-molfilter="giberelin" aria-pressed="false">Giberelin (Batang)</button>
+            <button type="button" class="chip-btn" data-molfilter="kalium" aria-pressed="false">Kalium (Buah)</button>
+            <button type="button" class="chip-btn" data-molfilter="nitrogen" aria-pressed="false">Nitrogen &amp; Protein</button>
+            <button type="button" class="chip-btn" data-molfilter="proteksi" aria-pressed="false">Bio-Proteksi &amp; Enzim</button>
+          </div>
+
+          <div class="grid-2" id="mol-collection-container">
+            <p style="color:var(--text-muted);">Memuat bank MOL...</p>
+          </div>
+        </div>
+
+        <!-- Sub-tab 5: Troubleshoot & Tank-Mix -->
+        <div id="liquid-sub-troubleshoot" class="liquid-sub-panel" role="tabpanel"
+          aria-labelledby="subtab-liquid-troubleshoot" style="display:none;">
+          <div class="grid-2">
+            <div>
+              <div class="card-header">
+                <h2 class="card-title">Diagnostik Fermentasi POC</h2>
+                <span class="card-badge">Penanganan Masalah</span>
+              </div>
+              <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
+                Pilih gejala kendala fermentasi yang Anda temui untuk mengetahui penyebab mikrobiologis dan langkah
+                penanganannya:
+              </p>
+
+              <div class="form-group">
+                <label class="form-label" for="trouble-symptom-select">Pilih Gejala / Masalah yang Terjadi:</label>
+                <select id="trouble-symptom-select" class="form-select">
+                  <option value="bau_busuk_bangkai">1. Bau Busuk Menyengat, Bau Bangkai, atau Bau Selokan</option>
+                  <option value="jamur_putih_khamir">2. Muncul Selaput / Lapisan Putih Halus di Permukaan Cairan</option>
+                  <option value="jamur_hijau_hitam">3. Muncul Jamur Hijau Gelap, Biru, atau Hitam Berbulu</option>
+                  <option value="tong_kembung_meledak">4. Drum Menggembung Keras, Mendesah Kuat, Tutup Terlempar</option>
+                  <option value="ph_tinggi_tidak_turun">5. pH Tetap Tinggi (&gt; 5.5) Setelah 14 Hari Fermentasi</option>
+                  <option value="cairan_keruh_berlumpur">6. Cairan Sangat Keruh, Mengendap Lumpur, Menyumbat Sprayer</option>
+                </select>
+              </div>
+
+              <div id="trouble-detail-card" class="recipe-card" aria-live="polite">
+                <div class="recipe-header">
+                  <h3 id="trouble-title" style="font-size:1rem; color:var(--text-main); font-weight:700;">-</h3>
+                  <span id="trouble-risk-badge" class="risk-badge risk-warning">-</span>
+                </div>
+                <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">
+                  <strong>Penyebab Biologis:</strong>
+                  <p id="trouble-cause-text" style="color:var(--text-main); margin-top:4px;"></p>
+                </div>
+                <div class="surface-subtle" style="margin-bottom:12px;">
+                  <strong style="color:var(--primary-dark); font-size:0.86rem;">Langkah Penanganan Segera:</strong>
+                  <ul id="trouble-solutions-list"
+                    style="padding-left:18px; margin-top:6px; font-size:0.84rem; color:var(--text-main);"></ul>
+                </div>
+                <div style="font-size:0.84rem; color:var(--text-muted);">
+                  <strong>Tindakan Pencegahan Selanjutnya:</strong>
+                  <p id="trouble-prevention-text" style="margin-top:2px;"></p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="card-header">
+                <h2 class="card-title">Panduan Kompatibilitas Campuran Tangki</h2>
+                <span class="card-badge">Aturan Pencampuran</span>
+              </div>
+              <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
+                Ketahui bahan apa saja yang <strong>boleh dicampur</strong> atau <strong>dilarang dicampur</strong>
+                dengan POC di dalam satu tangki semprot:
+              </p>
+
+              <div id="tank-mix-container" style="display:flex; flex-direction:column; gap:10px;">
+                <p style="color:var(--text-muted);">Memuat panduan campuran tangki...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab 6: Lab SNI & Permentan Check -->
+        <div id="liquid-sub-sni" class="liquid-sub-panel" role="tabpanel" aria-labelledby="subtab-liquid-sni"
+          style="display:none;">
+          <div class="grid-2">
+            <div>
+              <div class="card-header">
+                <h2 class="card-title">Uji Mutu Laboratorium POC (Permentan 261/2019)</h2>
+                <span class="card-badge">Baku Mutu Nasional</span>
+              </div>
+              <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:14px;">
+                Masukkan hasil uji lab sampel POC Anda untuk mengonfirmasi kesesuaian terhadap baku mutu regulasi
+                nasional.
+              </p>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="sni-c-organic">C-Organik Cair (%)</label>
+                  <input type="number" id="sni-c-organic" class="form-input" value="12.5" min="0" step="0.1">
+                  <span style="font-size:0.78rem; color:var(--text-muted);">Baku mutu: Minimal ≥ 10.0%</span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sni-npk">Total N + P₂O₅ + K₂O (%)</label>
+                  <input type="number" id="sni-npk" class="form-input" value="3.5" min="0" step="0.1">
+                  <span style="font-size:0.78rem; color:var(--text-muted);">Baku mutu: Rentang 2.0% - 6.0%</span>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="sni-ph">Derajat Keasaman (pH)</label>
+                  <input type="number" id="sni-ph" class="form-input" value="6.8" step="0.1" min="0" max="14">
+                  <span style="font-size:0.78rem; color:var(--text-muted);">Baku mutu: Rentang 4.0 - 9.0</span>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="sni-salmonella">Cemaran Salmonella sp.</label>
+                  <select id="sni-salmonella" class="form-select">
+                    <option value="Negatif">Negatif (Bebas Salmonella)</option>
+                    <option value="Positif">Positif (Tercemar Patogen)</option>
+                  </select>
+                  <span style="font-size:0.78rem; color:var(--text-muted);">Baku mutu: Wajib Negatif</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="sni-ecoli">Cemaran Escherichia coli (CFU/ml)</label>
+                <input type="number" id="sni-ecoli" class="form-input" value="10" step="5" min="0">
+                <span style="font-size:0.78rem; color:var(--text-muted);">Baku mutu Permentan 261/2019: Maksimum &lt;
+                  100 CFU/ml</span>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-check-liquid-sni" style="width:100%;">
+                Validasi Standar Baku Mutu POC
+              </button>
+            </div>
+
+            <div aria-live="polite">
+              <div class="card-header">
+                <h2 class="card-title">Status Validasi Mutu POC</h2>
+              </div>
+              <div id="liquid-sni-result-box" style="display:none;"></div>
+              <div id="liquid-sni-placeholder" class="placeholder-panel">
+                <p>Klik tombol validasi untuk mengecek kesesuaian formula POC terhadap Permentan No.
+                  261/KPTS/SR.310/M/4/2019.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-tab 7: Fermented Chemical POC -->
+        <div id="liquid-sub-chem-poc" class="liquid-sub-panel" role="tabpanel"
+          aria-labelledby="subtab-liquid-chem-poc" style="display:none;">
+          <div class="card-header">
+            <h2 class="card-title">Formulator POC Kimia Difermentasi (Organo-Kimia)</h2>
+            <span class="card-badge">Perbandingan Biaya &amp; Salinitas</span>
+          </div>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:18px;">
+            Fermentasi mikroorganisme untuk mengubah garam anorganik (NPK Mutiara, Urea, SP-36, KCl, ZA, MKP, KNO3)
+            menjadi larutan hara terkelat (<em>bio-chelated</em>) dengan kontrol batas salinitas aman (&lt; 80 g/L).
+          </p>
+
+          <div class="grid-2">
+            <div>
+              <div class="form-group">
+                <label class="form-label" for="chem-preset-select">Pilih Formula Preset atau Kustom:</label>
+                <select id="chem-preset-select" class="form-select">
+                  <option value="npk_mutiara_balanced">1. POC Bio-NPK Mutiara 16-16-16 Universal (Seimbang
+                    Vegetatif-Generatif)</option>
+                  <option value="urea_vegetatif_booster">2. POC Bio-Vegetatif Daun &amp; Anakan (Tinggi N Urea + NPK + ZA)</option>
+                  <option value="generatif_pk_booster">3. POC Bio-Generatif Bunga &amp; Buah Lebat (NPK + SP-36 + KCl)</option>
+                  <option value="mkp_kno3_fruit_booster">4. POC Booster Buah Manis Bebas Klor (MKP + KNO3 Putih + NPK)</option>
+                  <option value="custom">5. Racikan Kustom Mandiri (Tentukan Jenis &amp; Berat Pupuk Kimia)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="chem-vol-input">Kapasitas Wadah Drum / Tong Fermentasi:</label>
+                <div class="chip-group" id="chem-vol-chips" style="margin-bottom:8px;">
+                  <button type="button" class="chip-btn" data-cvol="20" aria-pressed="false">20 L</button>
+                  <button type="button" class="chip-btn" data-cvol="50" aria-pressed="false">50 L</button>
+                  <button type="button" class="chip-btn active" data-cvol="100" aria-pressed="true">100 L</button>
+                  <button type="button" class="chip-btn" data-cvol="200" aria-pressed="false">200 L</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <input type="number" id="chem-vol-input" class="form-input" value="100" min="10" max="2000" step="5">
+                  <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Liter</span>
+                </div>
+                <span style="font-size:0.78rem; color:var(--text-muted);">Sistem otomatis mengalokasikan 15% ruang
+                  kosong atas (headspace) untuk akumulasi gas fermentasi.</span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="chem-starter-select">Bioaktivator Inokulan Starter:</label>
+                <select id="chem-starter-select" class="form-select">
+                  <option value="ROTAN Rumen Sapi">Biang ROTAN (Cairan Rumen Sapi - Bakteri Selulolitik &amp; Penambat N)</option>
+                  <option value="EM4 Pertanian">EM4 Pertanian (Lactobacillus &amp; Khamir Ragi)</option>
+                  <option value="MOL Mikroba Lokal">MOL Rebung / Bonggol Pisang / Keong Mas</option>
+                  <option value="Trichoderma sp.">Biang Trichoderma sp. (Pelarut Fosfat &amp; Bio-Fungisida)</option>
+                </select>
+              </div>
+
+              <div id="chem-custom-box" class="surface-subtle" style="display:none; margin-bottom:14px;">
+                <strong style="font-size:0.85rem; color:var(--text-main); display:block; margin-bottom:8px;">Tentukan
+                  Takaran Pupuk Kimia (kg):</strong>
+                <div class="grid-2" style="gap:10px;">
+                  <div>
+                    <label for="chem-input-npk" class="form-label" style="font-size:0.8rem; color:#1d4ed8;">NPK Mutiara
+                      16-16-16 (kg)</label>
+                    <input type="number" id="chem-input-npk" class="form-input" value="3.0" min="0" step="0.5">
+                  </div>
+                  <div>
+                    <label for="chem-input-urea" class="form-label" style="font-size:0.8rem; color:var(--primary);">Urea
+                      46% N (kg)</label>
+                    <input type="number" id="chem-input-urea" class="form-input" value="2.0" min="0" step="0.5">
+                  </div>
+                  <div>
+                    <label for="chem-input-sp36" class="form-label" style="font-size:0.8rem; color:var(--accent-amber);">SP-36
+                      / Fosfat (kg)</label>
+                    <input type="number" id="chem-input-sp36" class="form-input" value="1.0" min="0" step="0.5">
+                  </div>
+                  <div>
+                    <label for="chem-input-kcl" class="form-label" style="font-size:0.8rem; color:var(--danger);">KCl /
+                      Kalium (kg)</label>
+                    <input type="number" id="chem-input-kcl" class="form-input" value="1.0" min="0" step="0.5">
+                  </div>
+                  <div>
+                    <label for="chem-input-za" class="form-label" style="font-size:0.8rem; color:#0e7490;">ZA + Sulfur
+                      (kg)</label>
+                    <input type="number" id="chem-input-za" class="form-input" value="0.0" min="0" step="0.5">
+                  </div>
+                  <div>
+                    <label for="chem-input-mkp" class="form-label" style="font-size:0.8rem; color:#be185d;">MKP / KNO3
+                      (kg)</label>
+                    <input type="number" id="chem-input-mkp" class="form-input" value="0.0" min="0" step="0.5">
+                  </div>
+                </div>
+              </div>
+
+              <div id="chem-error-box" class="alert-error" role="alert" style="display:none; margin-bottom:10px;"></div>
+
+              <button type="button" class="btn btn-primary" id="btn-calc-chem-poc" style="width:100%;">
+                Hitung Resep Organo-Kimia &amp; Protokol Fermentasi
+              </button>
+            </div>
+
+            <div aria-live="polite">
+              <div id="chem-poc-placeholder" class="placeholder-panel">
+                <p>Pilih preset atau racikan pupuk kimia Anda, lalu klik tombol hitung untuk melihat komposisi biologis,
+                  estimasi NPK terlarut, dan analisis biaya.</p>
+              </div>
+
+              <div id="chem-poc-results" style="display:none;">
+                <div class="card-header" style="margin-bottom:12px;">
+                  <h3 class="card-title" id="chem-res-title">POC Bio-NPK Mutiara</h3>
+                  <span class="card-badge" id="chem-res-badge">100 L Drum</span>
+                </div>
+
+                <div id="chem-osmotic-banner"
+                  style="padding:10px 14px; border-radius:var(--radius-sm); margin-bottom:12px; font-size:0.86rem; font-weight:600;">
+                </div>
+
+                <div class="grid-4" style="gap:10px; margin-bottom:14px;">
+                  <div class="metric-box">
+                    <div class="metric-label">Volume Efektif</div>
+                    <div class="metric-value metric-emerald" id="chem-metric-vol" style="font-size:1.15rem;">85 L</div>
+                    <div class="metric-sub" id="chem-metric-headspace">Headspace: 15 L</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Salinitas Garam</div>
+                    <div class="metric-value metric-sky" id="chem-metric-salinity" style="font-size:1.15rem;">58.8 g/L</div>
+                    <div class="metric-sub">Batas Aman: &lt;80 g/L</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="metric-label">Estimasi NPK Cair</div>
+                    <div class="metric-value metric-amber" id="chem-metric-npk" style="font-size:0.95rem;">0.94 - 0.94 - 0.94</div>
+                    <div class="metric-sub">Bio-Chelated</div>
+                  </div>
+                  <div class="metric-box metric-primary">
+                    <div class="metric-label">HPP per Liter</div>
+                    <div class="metric-value metric-emerald" id="chem-metric-cost" style="font-size:1.15rem;">Rp 1.820</div>
+                    <div class="metric-sub success" id="chem-metric-savings" style="font-weight:700;">Hemat 62%</div>
+                  </div>
+                </div>
+
+                <div class="section-subhead">Komposisi Bahan Pupuk Kimia &amp; Biologis:</div>
+                <div class="table-responsive" style="margin-bottom:12px;">
+                  <table class="sni-table" style="font-size:0.84rem;">
+                    <thead>
+                      <tr>
+                        <th>Bahan Formulasi</th>
+                        <th>Takaran</th>
+                        <th>Fungsi / Peran Agroteknis</th>
+                        <th>Estimasi Biaya</th>
+                      </tr>
+                    </thead>
+                    <tbody id="chem-ingredients-tbody"></tbody>
+                  </table>
+                </div>
+
+                <div class="surface-subtle" style="margin-bottom:10px;">
+                  <strong style="color:var(--primary-dark); font-size:0.86rem;">SOP Fermentasi &amp; Degassing (7 - 10
+                    Hari):</strong>
+                  <ol id="chem-protocol-list"
+                    style="margin:6px 0 10px 18px; font-size:0.84rem; color:var(--text-main); line-height:1.45;"></ol>
+                  <div style="font-size:0.82rem; color:var(--text-muted); font-style:italic;" id="chem-maturation-text"></div>
+                </div>
+
+                <div class="info-callout">
+                  <strong style="color:var(--primary-dark); font-size:0.86rem;">Panduan Dosis &amp; Metode Aplikasi
+                    Lapangan:</strong>
+                  <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:6px; font-size:0.84rem;">
+                    <div style="flex:1; min-width:200px;">
+                      <div style="font-weight:700; color:var(--primary-dark);">Aplikasi Kocor (Akar &amp; Piringan):</div>
+                      <p style="margin:2px 0; color:var(--primary-dark);" id="chem-dose-kocor">10 - 20 ml / Liter air (1
+                        gelas aqua per 10 L air)</p>
+                      <span style="font-size:0.78rem; color:var(--text-muted);">Kocor 200 ml per lubang tanam tiap 7-10
+                        hari</span>
                     </div>
+                    <div style="flex:1; min-width:200px;">
+                      <div style="font-weight:700; color:var(--primary-dark);">Aplikasi Semprot (Foliar Daun):</div>
+                      <p style="margin:2px 0; color:var(--primary-dark);" id="chem-dose-semprot">3 - 5 ml / Liter air (50
+                        - 80 ml / tangki 16L)</p>
+                      <span style="font-size:0.78rem; color:var(--text-muted);">Wajib disaring kain kasa halus. Semprot
+                        pagi 06.00-09.00</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-                    <button class="btn btn-primary" id="btn-calc-economics" style="width:100%; margin-top:10px;">
- Hitung HPP & Kelayakan Usaha
- </button>
- </div>
+    <!-- TAB 3: KALKULATOR BISNIS & HPP -->
+    <section id="tab-economics" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-economics">
+      <div class="glass-card">
+        <div class="card-header">
+          <h2 class="card-title">Analisis Kelayakan Finansial &amp; HPP (Harga Pokok Produksi)</h2>
+          <span class="card-badge">Break-Even &amp; Profit Margin</span>
+        </div>
 
- <div>
- <div id="eco-results-box" style="display:none;">
- <div class="grid-2" style="margin-bottom:16px;">
- <div class="metric-box">
- <div class="metric-label">HPP Satuan (Unit Cost)</div>
- <div class="metric-value" id="eco-hpp-val" style="color:#38bdf8;">Rp 0</div>
- <div class="metric-sub">Biaya Pokok per Unit</div>
- </div>
- <div class="metric-box">
- <div class="metric-label">Laba Bersih per Batch</div>
- <div class="metric-value" id="eco-profit-val" style="color:#34d399;">Rp 0</div>
- <div class="metric-sub success" id="eco-margin-val">Margin: 0%</div>
- </div>
- </div>
- <div class="metric-box" style="margin-bottom:16px;">
- <div class="metric-label">Titik Impas (Break-Even Point)</div>
- <div class="metric-value" id="eco-bep-val" style="color:#facc15; font-size:1.4rem;">0 Unit</div>
- <div class="metric-sub">Batas Volume Minimal agar Tidak Rugi</div>
- </div>
+        <div class="grid-2">
+          <div>
+            <div class="form-group">
+              <label class="form-label" for="eco-type">Tipe Produk</label>
+              <select id="eco-type" class="form-select">
+                <option value="Padat (kg)">Pupuk Kompos / Bokashi Padat (Satuan: kg)</option>
+                <option value="Cair (Liter)">Pupuk Organik Cair / POC (Satuan: Liter / Botol)</option>
+              </select>
+            </div>
 
- <div style="margin-bottom:16px;">
- <div style="font-size:0.85rem; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Komposisi Biaya vs Keuntungan:</div>
- <div style="height:200px;">
- <canvas id="eco-chart-canvas"></canvas>
- </div>
- </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="eco-volume">Target Volume Batch</label>
+                <input type="number" id="eco-volume" class="form-input" value="1000" min="1" step="50">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="eco-price">Target Harga Jual (Rp / unit)</label>
+                <input type="number" id="eco-price" class="form-input" value="2500" min="0" step="100">
+              </div>
+            </div>
 
- <div style="background:rgba(0,0,0,0.3); border-radius:var(--radius-sm); padding:14px;">
- <h4 style="font-size:0.9rem; color:#34d399; margin-bottom:6px;"> Kesimpulan Finansial:</h4>
- <ul id="eco-insights-list" style="padding-left:18px; font-size:0.85rem; color:#cbd5e1;"></ul>
- </div>
- </div>
+            <div class="section-subhead metric-sky" style="margin:14px 0 8px 0;">Biaya Operasional Batch (OPEX)</div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="eco-raw-cost">Bahan Baku Utama (Rp)</label>
+                <input type="number" id="eco-raw-cost" class="form-input" value="250000" min="0" step="10000">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="eco-bio-cost">Bioaktivator &amp; Molase (Rp)</label>
+                <input type="number" id="eco-bio-cost" class="form-input" value="80000" min="0" step="5000">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="eco-labor-cost">Upah Tenaga Kerja (Rp)</label>
+                <input type="number" id="eco-labor-cost" class="form-input" value="300000" min="0" step="20000">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="eco-pack-cost">Kemasan &amp; Energi (Rp)</label>
+                <input type="number" id="eco-pack-cost" class="form-input" value="150000" min="0" step="10000">
+              </div>
+            </div>
 
- <div id="eco-placeholder" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
- <div style="font-size:3rem; margin-bottom:10px;"></div>
- <p>Sesuaikan biaya modal dan harga jual di panel kiri lalu klik <strong>"Hitung HPP & Kelayakan Usaha"</strong>.</p>
- </div>
- </div>
- </div>
- </div>
- </section>
- </main>
+            <div class="section-subhead metric-amber" style="margin:14px 0 8px 0;">Investasi Mesin &amp; Alat (CAPEX)</div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="eco-capex">Total CAPEX Mesin/Alat (Rp)</label>
+                <input type="number" id="eco-capex" class="form-input" value="10000000" min="0" step="500000">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="eco-dep-months">Masa Penyusutan (Bulan)</label>
+                <input type="number" id="eco-dep-months" class="form-input" value="36" min="1" max="120">
+              </div>
+            </div>
 
- <footer style="text-align:center; padding:24px 0; border-top:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.85rem;">
- <p>© 2026 <strong>AgriSensa BioFertilizer Studio</strong> • Ditenagai FastAPI Python & Standar SNI Pertanian Organik</p>
- <p style="margin-top:4px; font-size:0.75rem;">Siap di-deploy ke Render Cloud Platform (Procfile & Dockerfile Ready)</p>
- </footer>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="eco-batches-month">Siklus Batch per Bulan</label>
+                <input type="number" id="eco-batches-month" class="form-input" value="2.0" step="0.5" min="0.5">
+                <span style="font-size:0.78rem; color:var(--text-muted);">Contoh: 2 batch/bln untuk siklus 14 hari</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="eco-overhead-cost">Overhead Tetap per Batch (Rp)</label>
+                <input type="number" id="eco-overhead-cost" class="form-input" value="100000" min="0" step="10000">
+              </div>
+            </div>
 
- <script src="/static/js/app.js"></script>
+            <div id="eco-error-box" class="alert-error" role="alert" style="display:none; margin-bottom:10px;"></div>
+
+            <button type="button" class="btn btn-primary" id="btn-calc-economics" style="width:100%; margin-top:10px;">
+              Hitung HPP &amp; Kelayakan Usaha
+            </button>
+          </div>
+
+          <div aria-live="polite">
+            <div id="eco-results-box" style="display:none;">
+              <div class="grid-2" style="margin-bottom:16px;">
+                <div class="metric-box metric-primary">
+                  <div class="metric-label">HPP Satuan (Unit Cost)</div>
+                  <div class="metric-value metric-sky" id="eco-hpp-val">Rp 0</div>
+                  <div class="metric-sub">Biaya Pokok per Unit</div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-label">Laba Bersih per Batch</div>
+                  <div class="metric-value metric-emerald" id="eco-profit-val">Rp 0</div>
+                  <div class="metric-sub success" id="eco-margin-val">Margin: 0%</div>
+                </div>
+              </div>
+              <div class="metric-box" style="margin-bottom:16px;">
+                <div class="metric-label">Titik Impas (Break-Even Point)</div>
+                <div class="metric-value metric-amber" id="eco-bep-val" style="font-size:1.35rem;">0 Unit</div>
+                <div class="metric-sub">Batas Volume Minimal agar Tidak Rugi</div>
+              </div>
+
+              <div style="margin-bottom:16px;">
+                <div class="section-subhead">Komposisi Biaya vs Keuntungan</div>
+                <div class="chart-container" style="height:220px;">
+                  <canvas id="eco-chart-canvas" role="img" aria-label="Grafik komposisi biaya pokok dan laba bersih"></canvas>
+                </div>
+              </div>
+
+              <div class="surface-subtle">
+                <h3 style="font-size:0.92rem; color:var(--primary-dark); margin-bottom:8px;">Kesimpulan Finansial</h3>
+                <ul id="eco-insights-list" style="padding-left:18px; font-size:0.86rem; color:var(--text-main);"></ul>
+              </div>
+            </div>
+
+            <div id="eco-placeholder" class="placeholder-panel">
+              <p>Sesuaikan biaya modal dan harga jual di panel kiri lalu klik <strong>"Hitung HPP &amp; Kelayakan
+                  Usaha"</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>&copy; 2026 <strong>AgriSensa BioFertilizer Studio</strong> &middot; Acuan SNI 19-7030-2004 &amp; Permentan
+      261/2019</p>
+  </footer>
+
+  <script defer src="/static/js/app.js"></script>
 </body>
+
 </html>

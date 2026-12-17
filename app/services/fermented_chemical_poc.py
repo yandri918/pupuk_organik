@@ -150,7 +150,6 @@ PRESET_CHEMICAL_FORMULAS = {
 }
 
 def get_chemical_catalog() -> List[Dict[str, Any]]:
-    """Return catalog of available chemical fertilizers."""
     catalog = []
     for name, data in CHEMICAL_FERTILIZERS_CATALOG.items():
         catalog.append({
@@ -178,13 +177,12 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
     scale_factor = drum_vol / 100.0
 
     preset_key = req.recipe_preset or "npk_mutiara_balanced"
-    is_custom = preset_key == "custom" or (req.chemical_fertilizers is not None and len(req.chemical_fertilizers) > 0 and preset_key == "custom")
+    is_custom = preset_key == "custom"
 
-    # 1. Resolve chemical fertilizers list
     chemical_items: List[Dict[str, Any]] = []
-    if is_custom and req.chemical_fertilizers:
+    if is_custom:
         recipe_title = "POC Formulasi Kimia Kustom Terfermentasi"
-        for item in req.chemical_fertilizers:
+        for item in (req.chemical_fertilizers or []):
             w = float(item.weight_kg)
             if w > 0:
                 spec = CHEMICAL_FERTILIZERS_CATALOG.get(item.name, {
@@ -200,6 +198,8 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
                     "price_per_kg": spec.get("price_per_kg", 15000),
                     "cost": round(w * spec.get("price_per_kg", 15000))
                 })
+        if not chemical_items:
+            raise ValueError("Pilih minimal 1 pupuk kimia dengan berat > 0 kg untuk mode kustom.")
         molasses_kg = round(3.0 * scale_factor, 2)
         coconut_water_l = round(10.0 * scale_factor, 1)
         rice_water_l = round(10.0 * scale_factor, 1)
@@ -227,7 +227,6 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
         bioactivator_l = round(preset["bioactivator_100l"] * scale_factor, 2)
         water_l = round(preset["water_100l"] * scale_factor, 1)
 
-    # 2. Biological carrier ingredients
     starter_name = req.starter_bioactivator or "ROTAN Rumen Sapi / EM4"
     bio_items = [
         {
@@ -272,7 +271,6 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
         }
     ]
 
-    # 3. Nutrient and Salinity Calculations
     total_chem_kg = sum(c["weight_kg"] for c in chemical_items)
     salinity_g_per_l = round((total_chem_kg * 1000.0) / effective_vol, 1) if effective_vol > 0 else 0.0
 
@@ -293,17 +291,16 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
     total_s_kg = sum(c["weight_kg"] * (c["s_pct"] / 100.0) for c in chemical_items)
 
     # Dissolved nutrient concentration in liquid (% w/v basis)
-    n_pct = round((total_n_kg / effective_vol) * 100.0, 2)
-    p2o5_pct = round((total_p2o5_kg / effective_vol) * 100.0, 2)
-    k2o_pct = round((total_k2o_kg / effective_vol) * 100.0, 2)
-    s_pct = round((total_s_kg / effective_vol) * 100.0, 2)
+    n_pct = round((total_n_kg / effective_vol) * 100.0, 2) if effective_vol > 0 else 0.0
+    p2o5_pct = round((total_p2o5_kg / effective_vol) * 100.0, 2) if effective_vol > 0 else 0.0
+    k2o_pct = round((total_k2o_kg / effective_vol) * 100.0, 2) if effective_vol > 0 else 0.0
+    s_pct = round((total_s_kg / effective_vol) * 100.0, 2) if effective_vol > 0 else 0.0
 
     npk_label = f"N: {n_pct:.2f}% | P2O5: {p2o5_pct:.2f}% | K2O: {k2o_pct:.2f}%"
     if s_pct > 0:
         npk_label += f" | S: {s_pct:.2f}%"
     npk_label += " (Bio-Chelated Liquid)"
 
-    # 4. Economics & Cost-Benefit
     chem_cost = sum(c["cost"] for c in chemical_items)
     bio_cost = sum(b["cost"] for b in bio_items)
     total_cost = chem_cost + bio_cost
@@ -314,7 +311,6 @@ def calculate_fermented_chemical_poc(req: FermentedChemicalPOCRequest) -> Fermen
     savings_rp = max(0, commercial_equiv_cost - total_cost)
     savings_pct = round((savings_rp / commercial_equiv_cost) * 100.0, 1) if commercial_equiv_cost > 0 else 0.0
 
-    # 5. SOP & Protocols
     protocol = [
         "Larutkan pupuk kimia secara bertahap dalam ember terpisah berisi 10-15 Liter air hingga benar-benar larut (tidak ada butiran kasar menggumpal).",
         "Dalam ember lain, campurkan molase (gula merah cair), air kelapa tua, air leri, dan bioaktivator inokulan hingga homogen.",

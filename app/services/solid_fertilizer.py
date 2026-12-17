@@ -451,10 +451,8 @@ def calculate_solid_fertilizer(req: SolidCalculationRequest) -> SolidCalculation
             function_desc=desc
         ))
 
-    # Calculate initial mixture moisture content
     initial_moisture_pct = (total_water_kg / (total_wet_weight + (req.moisture_added_liters or 0.0))) * 100.0
 
-    # Convert elemental P to P2O5 and K to K2O
     total_p2o5_kg = total_p_elem_kg * P_TO_P2O5
     total_k2o_kg = total_k_elem_kg * K_TO_K2O
 
@@ -464,14 +462,18 @@ def calculate_solid_fertilizer(req: SolidCalculationRequest) -> SolidCalculation
     dry_p2o5_pct = (total_p2o5_kg / total_dry_weight) * 100.0 if total_dry_weight > 0 else 0.0
     dry_k2o_pct = (total_k2o_kg / total_dry_weight) * 100.0 if total_dry_weight > 0 else 0.0
 
-    initial_c_n = total_c_kg / total_n_kg if total_n_kg > 0 else 0.0
+    has_nitrogen = total_n_kg > 0
+    initial_c_n = total_c_kg / total_n_kg if has_nitrogen else 0.0
 
     # Fermentation dynamic decay modeling (Theoretical Kinetic Curve)
     days = req.fermentation_days or 0
-    decay_factor = math.exp(-0.035 * days)
-    target_stable_cn = 12.5
-    current_c_n = target_stable_cn + (initial_c_n - target_stable_cn) * decay_factor
-    current_c_n = max(10.0, current_c_n)
+    if has_nitrogen:
+        decay_factor = math.exp(-0.035 * days)
+        target_stable_cn = 12.5
+        current_c_n = target_stable_cn + (initial_c_n - target_stable_cn) * decay_factor
+        current_c_n = max(10.0, current_c_n)
+    else:
+        current_c_n = 0.0
 
     # Fermentation phase and temperature modeling
     if days == 0:
@@ -490,12 +492,12 @@ def calculate_solid_fertilizer(req: SolidCalculationRequest) -> SolidCalculation
         phase = "Fase 4: Pematangan Stabil (Kompos Siap Panen)"
         temp_range = "Suhu Ruang / Air Tanah (< 32 °C)"
 
-    # Label NPK (Dry Weight Basis, P2O5 & K2O)
     npk_label = f"N-P2O5-K2O (Basis Kering): {dry_n_pct:.2f}% - {dry_p2o5_pct:.2f}% - {dry_k2o_pct:.2f}%"
 
-    # Suitability & Recommendations
     recommendations = []
-    if initial_c_n > 35:
+    if not has_nitrogen:
+        recommendations.append("Campuran tidak mengandung nitrogen (N = 0%): Tambahkan bahan sumber nitrogen seperti kotoran ternak, dedak, atau sampah sayuran hijau agar pengomposan dapat berlangsung.")
+    elif initial_c_n > 35:
         recommendations.append("C/N Rasio Awal Terlalu Tinggi (>35:1): Tambahkan kotoran ternak ayam/puyuh atau dedak padi untuk memacu pertumbuhan bakteri pengurai.")
     elif initial_c_n < 20:
         recommendations.append("C/N Rasio Awal Terlalu Rendah (<20:1): Campuran terlalu banyak nitrogen (risiko penguapan gas amonia berlebih). Tambahkan sekam padi atau jerami kering.")
@@ -519,8 +521,10 @@ def calculate_solid_fertilizer(req: SolidCalculationRequest) -> SolidCalculation
     # SNI 19-7030-2004 Evaluation (Strict Bounds Check)
     sni_eval: List[SNICheckResult] = []
 
-    # 1. C/N Ratio (Standard 10 - 20)
-    if 10.0 <= current_c_n <= 20.0:
+    if not has_nitrogen:
+        cn_status = "Tidak Valid (Nitrogen = 0%)"
+        cn_note = "Campuran tidak memiliki nitrogen organik sehingga rasio C/N tidak dapat dihitung. Tambahkan bahan sumber nitrogen."
+    elif 10.0 <= current_c_n <= 20.0:
         cn_status = "Lolos SNI"
         cn_note = "Rasio C/N berada dalam rentang ideal kematangan kompos (10-20)."
     elif current_c_n > 20.0:

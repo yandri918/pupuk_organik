@@ -1,14 +1,12 @@
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional, Any
 
-# --- SOLID FERTILIZER SCHEMAS ---
-
 class MaterialInput(BaseModel):
     name: str
     weight_kg: float = Field(..., gt=0, description="Berat bahan baku basah (as-is) dalam kilogram")
 
 class SolidCalculationRequest(BaseModel):
-    materials: List[MaterialInput]
+    materials: List[MaterialInput] = Field(..., min_length=1)
     fermentation_days: Optional[int] = Field(default=0, ge=0, le=90)
     moisture_added_liters: Optional[float] = Field(default=0.0, ge=0)
 
@@ -80,8 +78,6 @@ class SolidOptimizationResponse(BaseModel):
     materials: List[OptimizedMaterial]
     notes: List[str]
 
-# --- LIQUID FERTILIZER (POC) SCHEMAS ---
-
 class LiquidDoseRequest(BaseModel):
     poc_type: str
     crop_category: str  # Padi, Sayuran Daun, Buah/Palawija, Tanaman Keras/Sawit
@@ -112,8 +108,6 @@ class LiquidSNIResponse(BaseModel):
     is_passed: bool
     details: List[SNICheckResult]
     improvement_advice: List[str]
-
-# --- BUSINESS & ECONOMICS SCHEMAS ---
 
 class EconomicsRequest(BaseModel):
     fertilizer_type: str  # Padat (kg) / Cair (Liter)
@@ -146,8 +140,6 @@ class EconomicsResponse(BaseModel):
     feasibility_status: str
     insights: List[str]
 
-# --- EXTENDED POC SCHEMAS ---
-
 class POCBrewIngredient(BaseModel):
     name: str
     amount: float
@@ -157,8 +149,8 @@ class POCBrewIngredient(BaseModel):
     cost_est: float
 
 class POCBatchBrewRequest(BaseModel):
-    drum_volume_liters: float = Field(100.0, gt=0, description="Kapasitas wadah drum/tong fermentasi (Liter)")
-    purpose: str = Field("all_purpose", description="vegetatif_n, generatif_pk, all_purpose, bio_protect, fish_amino, psb")
+    drum_volume_liters: float = Field(100.0, ge=1.0, description="Kapasitas wadah drum/tong fermentasi (Liter)")
+    purpose: str = Field("all_purpose", description="vegetatif_n, generatif_pk, all_purpose, fish_amino, psb")
     fermentation_type: str = Field("anaerob", description="anaerob | aerob")
 
 class POCBatchBrewResponse(BaseModel):
@@ -219,14 +211,12 @@ class POCTankMixItem(BaseModel):
     rule: str
     scientific_reason: str
 
-# --- FERMENTED CHEMICAL POC (ORGANO-KIMIA) SCHEMAS ---
-
 class ChemicalFertilizerInput(BaseModel):
     name: str = Field(..., description="Nama pupuk kimia: NPK Mutiara 16-16-16, Urea, SP-36, KCl, ZA, MKP, KNO3 Putih, NPK Phonska")
     weight_kg: float = Field(..., ge=0)
 
 class FermentedChemicalPOCRequest(BaseModel):
-    drum_volume_liters: float = Field(100.0, gt=0, description="Kapasitas wadah drum/tong (Liter)")
+    drum_volume_liters: float = Field(100.0, ge=1.0, description="Kapasitas wadah drum/tong (Liter)")
     recipe_preset: str = Field("npk_mutiara_balanced", description="npk_mutiara_balanced | urea_vegetatif_booster | generatif_pk_booster | mkp_kno3_fruit_booster | custom")
     chemical_fertilizers: Optional[List[ChemicalFertilizerInput]] = None
     starter_bioactivator: str = Field("ROTAN Rumen Sapi / EM4", description="Inokulan pengurai")

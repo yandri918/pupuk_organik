@@ -1,0 +1,11 @@
+.git
+.gitignore
+.vscode
+__pycache__
+*.pyc
+.venv
+venv
+README.md
+test_api.py
+render.yaml
+Procfile

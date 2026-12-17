@@ -4,52 +4,148 @@ let availableMaterials = [];
 let solidNPKChart = null;
 let solidCNDecayChart = null;
 let economicsChart = null;
+let liquidModuleInitialized = false;
+let solidCalcController = null;
 
 // Initialize on DOM Loaded
 document.addEventListener('DOMContentLoaded', () => {
- initNavigation();
- initSolidMaterials();
- initSolidPresets();
- initLiquidModule();
- initEconomicsModule();
+  checkServerHealth();
+  initNavigation();
+  initSolidMaterials();
+  initSolidPresets();
+  initEconomicsModule();
 });
 
-// 1. Navigation & Tab Switcher
+async function checkServerHealth() {
+  const badge = document.getElementById('server-status-badge');
+  const text = document.getElementById('server-status-text');
+  if (!badge || !text) return;
+
+  try {
+    const res = await fetch('/api/health');
+    if (res.ok) {
+      badge.classList.remove('status-offline');
+      text.textContent = 'Server Terhubung';
+    } else {
+      throw new Error('Health check failed');
+    }
+  } catch {
+    badge.classList.add('status-offline');
+    text.textContent = 'Server Terputus';
+  }
+}
+
+async function parseApiError(res, fallbackMsg) {
+  try {
+    const err = await res.json();
+    if (typeof err.detail === 'string') return err.detail;
+    if (Array.isArray(err.detail) && err.detail.length > 0) {
+      return err.detail.map(e => e.msg || JSON.stringify(e)).join('; ');
+    }
+  } catch {
+    // ignore JSON parse errors
+  }
+  return fallbackMsg;
+}
+
+function setBoxError(boxId, message) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  if (message) {
+    box.textContent = message;
+    box.style.display = 'block';
+  } else {
+    box.textContent = '';
+    box.style.display = 'none';
+  }
+}
+
+function syncChipPressed(chips, activeChip) {
+  chips.forEach(c => {
+    const isActive = c === activeChip;
+    c.classList.toggle('active', isActive);
+    c.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+}
+
+// 1. Navigation & Tab Switcher (WAI-ARIA Tabs + Keyboard)
 function initNavigation() {
- const mainTabs = document.querySelectorAll('.master-tabs .tab-btn');
- const tabPanels = document.querySelectorAll('.tab-panel');
+  const mainTabs = Array.from(document.querySelectorAll('.master-tabs .tab-btn'));
+  const tabPanels = document.querySelectorAll('.tab-panel');
 
- mainTabs.forEach(btn => {
- btn.addEventListener('click', () => {
- mainTabs.forEach(b => b.classList.remove('active'));
- tabPanels.forEach(p => p.classList.remove('active'));
+  function activateMainTab(btn) {
+    mainTabs.forEach(b => {
+      const isSelected = b === btn;
+      b.classList.toggle('active', isSelected);
+      b.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      b.setAttribute('tabindex', isSelected ? '0' : '-1');
+    });
+    tabPanels.forEach(p => p.classList.remove('active'));
 
- btn.classList.add('active');
- const target = btn.getAttribute('data-target');
- const panel = document.getElementById(target);
- if (panel) panel.classList.add('active');
- });
- });
+    const target = btn.getAttribute('data-target');
+    const panel = document.getElementById(target);
+    if (panel) panel.classList.add('active');
 
- // Sub tabs inside Solid Fertilizer
- initSubTabs('solid-sub-tabs', 'solid-sub-panel');
- initSubTabs('liquid-sub-tabs', 'liquid-sub-panel');
+    if (target === 'tab-liquid' && !liquidModuleInitialized) {
+      liquidModuleInitialized = true;
+      initLiquidModule();
+    }
+  }
+
+  mainTabs.forEach((btn, idx) => {
+    btn.addEventListener('click', () => activateMainTab(btn));
+    btn.addEventListener('keydown', (e) => {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % mainTabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + mainTabs.length) % mainTabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = mainTabs.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        mainTabs[nextIdx].focus();
+        activateMainTab(mainTabs[nextIdx]);
+      }
+    });
+  });
+
+  initSubTabs('solid-sub-tabs', 'solid-sub-panel');
+  initSubTabs('liquid-sub-tabs', 'liquid-sub-panel');
 }
 
 function initSubTabs(btnContainerClass, panelClass) {
- const buttons = document.querySelectorAll(`.${btnContainerClass} .sub-tab-btn`);
- buttons.forEach(btn => {
- btn.addEventListener('click', () => {
- const parent = btn.closest('.glass-card') || document;
- parent.querySelectorAll(`.${btnContainerClass} .sub-tab-btn`).forEach(b => b.classList.remove('active'));
- parent.querySelectorAll(`.${panelClass}`).forEach(p => p.style.display = 'none');
+  const buttons = Array.from(document.querySelectorAll(`.${btnContainerClass} .sub-tab-btn`));
 
- btn.classList.add('active');
- const targetId = btn.getAttribute('data-subtarget');
- const targetPanel = document.getElementById(targetId);
- if (targetPanel) targetPanel.style.display = 'block';
- });
- });
+  function activateSubTab(btn) {
+    const parent = btn.closest('.glass-card') || document;
+    const siblingBtns = Array.from(parent.querySelectorAll(`.${btnContainerClass} .sub-tab-btn`));
+    siblingBtns.forEach(b => {
+      const isSelected = b === btn;
+      b.classList.toggle('active', isSelected);
+      b.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      b.setAttribute('tabindex', isSelected ? '0' : '-1');
+    });
+    parent.querySelectorAll(`.${panelClass}`).forEach(p => p.style.display = 'none');
+
+    const targetId = btn.getAttribute('data-subtarget');
+    const targetPanel = document.getElementById(targetId);
+    if (targetPanel) targetPanel.style.display = 'block';
+  }
+
+  buttons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => activateSubTab(btn));
+    btn.addEventListener('keydown', (e) => {
+      let nextIdx = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % buttons.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + buttons.length) % buttons.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = buttons.length - 1;
+      if (nextIdx !== null) {
+        e.preventDefault();
+        buttons[nextIdx].focus();
+        activateSubTab(buttons[nextIdx]);
+      }
+    });
+  });
 }
 
 // 2. Solid Fertilizer Module (Fitur 1: Pupuk Padat)
@@ -58,34 +154,34 @@ async function initSolidMaterials() {
  if (!container) return;
 
  try {
- const res = await fetch('/api/solid/materials');
- const data = await res.json();
- availableMaterials = data.materials || [];
+  const res = await fetch('/api/solid/materials');
+  if (!res.ok) throw new Error('Gagal memuat bahan baku');
+  const data = await res.json();
+  availableMaterials = data.materials || [];
 
- container.innerHTML = '';
- availableMaterials.forEach((mat, idx) => {
- // Default select Kotoran Sapi (500kg), Sekam (200kg), Dedak (30kg)
- let defaultVal = 0;
- if (mat.name === 'Kotoran Sapi') defaultVal = 500;
- else if (mat.name === 'Sekam Padi Mentah') defaultVal = 200;
- else if (mat.name === 'Dedak Padi Halus (Katul)') defaultVal = 30;
- else if (mat.name === 'Dolomit (Kapur Pertanian)') defaultVal = 50;
+  container.innerHTML = '';
+  availableMaterials.forEach((mat, idx) => {
+   let defaultVal = 0;
+   if (mat.name === 'Kotoran Sapi') defaultVal = 500;
+   else if (mat.name === 'Sekam Padi Mentah') defaultVal = 200;
+   else if (mat.name === 'Dedak Padi Halus (Katul)') defaultVal = 30;
+   else if (mat.name === 'Dolomit (Kapur Pertanian)') defaultVal = 50;
 
- const row = document.createElement('div');
- row.className = 'material-row';
- row.innerHTML = `
- <div class="material-info">
- <div class="material-name">${mat.name}</div>
- <div class="material-tag">${mat.category} | C/N: ${mat.c_n_ratio} | N: ${mat.n_pct}% P: ${mat.p_pct}% K: ${mat.k_pct}%</div>
- </div>
- <div class="material-input-wrap">
- <input type="number" min="0" step="5" value="${defaultVal}" 
- data-name="${mat.name}" class="mat-weight-input" id="mat-input-${idx}">
- <span style="font-size:0.8rem; color:var(--text-muted);">kg</span>
- </div>
- `;
- container.appendChild(row);
- });
+   const row = document.createElement('div');
+   row.className = 'material-row';
+   row.innerHTML = `
+   <div class="material-info">
+   <label class="material-name" for="mat-input-${idx}">${mat.name}</label>
+   <div class="material-tag">${mat.category} | C/N: ${mat.c_n_ratio} | N: ${mat.n_pct}% P: ${mat.p_pct}% K: ${mat.k_pct}%</div>
+   </div>
+   <div class="material-input-wrap">
+   <input type="number" min="0" step="5" value="${defaultVal}"
+   data-name="${mat.name}" class="mat-weight-input" id="mat-input-${idx}">
+   <span style="font-size:0.8rem; color:var(--text-muted);">kg</span>
+   </div>
+   `;
+   container.appendChild(row);
+  });
 
  // Trigger first calculation
  calculateSolidFormula();
@@ -99,9 +195,10 @@ async function initSolidMaterials() {
  const daySlider = document.getElementById('solid-days-input');
  const dayDisplay = document.getElementById('solid-days-display');
  if (daySlider) {
+ const debouncedCalculateSolid = debounce(calculateSolidFormula, 120);
  daySlider.addEventListener('input', (e) => {
  if (dayDisplay) dayDisplay.textContent = `Hari ke-${e.target.value}`;
- calculateSolidFormula();
+ debouncedCalculateSolid();
  });
  }
 
@@ -126,28 +223,50 @@ async function calculateSolidFormula() {
  });
 
  if (materials.length === 0) {
- document.getElementById('solid-weight-metric').textContent = '0 kg';
- return;
+  setBoxError('solid-calc-error', null);
+  document.getElementById('solid-weight-metric').textContent = '0 kg';
+  document.getElementById('solid-npk-metric').textContent = '0% - 0% - 0%';
+  document.getElementById('solid-cn-metric').textContent = '0:1';
+  document.getElementById('solid-cn-sub').textContent = 'Awal: -';
+  document.getElementById('solid-phase-metric').textContent = '-';
+  document.getElementById('solid-phase-sub').textContent = 'Belum ada bahan';
+  const suitElem = document.getElementById('solid-suitability-note');
+  if (suitElem) suitElem.innerHTML = '<strong>Karakter Pupuk:</strong> Masukkan berat minimal satu bahan baku (&gt; 0 kg) untuk mulai menghitung.';
+  const sniTbody = document.getElementById('solid-sni-tbody');
+  if (sniTbody) sniTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Masukkan berat bahan baku untuk melihat validasi SNI.</td></tr>';
+  renderSolidNPKChart(0, 0, 0, 0);
+  return;
  }
 
- const days = parseInt(document.getElementById('solid-days-input')?.value || '0');
+ const days = parseInt(document.getElementById('solid-days-input')?.value || '0', 10);
+
+ if (solidCalcController) solidCalcController.abort();
+ solidCalcController = new AbortController();
+ setBoxError('solid-calc-error', null);
 
  try {
- const res = await fetch('/api/solid/calculate', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({
- materials: materials,
- fermentation_days: days
- })
- });
+  const res = await fetch('/api/solid/calculate', {
+   method: 'POST',
+   headers: { 'Content-Type': 'application/json' },
+   signal: solidCalcController.signal,
+   body: JSON.stringify({
+    materials: materials,
+    fermentation_days: days
+   })
+  });
 
- if (!res.ok) throw new Error('Calculation error');
- const result = await res.json();
- renderSolidCalculation(result);
+  if (!res.ok) {
+   const msg = await parseApiError(res, 'Gagal menghitung formulasi pupuk padat.');
+   setBoxError('solid-calc-error', msg);
+   return;
+  }
+  const result = await res.json();
+  renderSolidCalculation(result);
 
  } catch (err) {
- console.error('Solid calculation error:', err);
+  if (err.name === 'AbortError') return;
+  console.error('Solid calculation error:', err);
+  setBoxError('solid-calc-error', 'Koneksi ke server gagal saat menghitung formula pupuk padat.');
  }
 }
 
@@ -194,7 +313,11 @@ function renderSolidNPKChart(n, p, k, c) {
  const ctx = document.getElementById('solid-npk-canvas');
  if (!ctx) return;
 
- if (solidNPKChart) solidNPKChart.destroy();
+ if (solidNPKChart) {
+ solidNPKChart.data.datasets[0].data = [n, p, k, c];
+ solidNPKChart.update('none');
+ return;
+ }
 
  solidNPKChart = new Chart(ctx, {
  type: 'bar',
@@ -237,14 +360,19 @@ function renderSolidCNDecayChart(initialCN, currentDay) {
  const ctx = document.getElementById('solid-cn-canvas');
  if (!ctx) return;
 
- if (solidCNDecayChart) solidCNDecayChart.destroy();
-
  const days = [0, 3, 7, 10, 14, 18, 21, 28];
  const targetStable = 12.5;
  const cnValues = days.map(d => {
  const decay = Math.exp(-0.035 * d);
  return Math.max(10.0, targetStable + (initialCN - targetStable) * decay);
  });
+
+ if (solidCNDecayChart) {
+ solidCNDecayChart.data.datasets[0].data = cnValues;
+ solidCNDecayChart.options.scales.y.max = Math.max(40, initialCN + 5);
+ solidCNDecayChart.update('none');
+ return;
+ }
 
  solidCNDecayChart = new Chart(ctx, {
  type: 'line',
@@ -254,8 +382,8 @@ function renderSolidCNDecayChart(initialCN, currentDay) {
  {
  label: 'Proyeksi Rasio C/N',
  data: cnValues,
- borderColor: '#38bdf8',
- backgroundColor: 'rgba(56, 189, 248, 0.1)',
+ borderColor: '#0369a1',
+ backgroundColor: 'rgba(3, 105, 161, 0.1)',
  fill: true,
  tension: 0.35,
  borderWidth: 2
@@ -294,59 +422,79 @@ function renderSolidCNDecayChart(initialCN, currentDay) {
  });
 }
 
-// Solid AI Optimizer Handler
+// Solid Optimizer Handler
 async function runSolidOptimizer() {
  const targetWeight = parseFloat(document.getElementById('opt-target-weight')?.value || '1000');
  const targetCN = parseFloat(document.getElementById('opt-target-cn')?.value || '28');
  const priority = document.getElementById('opt-priority')?.value || 'balanced';
 
- // Get checked materials for optimizer
  const checked = [];
  document.querySelectorAll('.opt-mat-checkbox:checked').forEach(cb => {
- checked.push(cb.value);
+  checked.push(cb.value);
  });
 
  if (checked.length < 2) {
- alert('Pilih minimal 2 bahan baku untuk dioptimasi oleh AI!');
- return;
+  setBoxError('opt-validation-error', 'Pilih minimal 2 bahan baku yang tersedia untuk dioptimasi.');
+  return;
  }
+ if (isNaN(targetWeight) || targetWeight <= 10) {
+  setBoxError('opt-validation-error', 'Target berat total harus lebih besar dari 10 kg.');
+  return;
+ }
+ setBoxError('opt-validation-error', null);
 
  const btn = document.getElementById('btn-run-optimizer');
- if (btn) btn.innerHTML = '️ Mengoptimasi Formula...';
+ if (btn) {
+  btn.disabled = true;
+  btn.textContent = 'Menghitung takaran optimal...';
+ }
 
  try {
- const res = await fetch('/api/solid/optimize', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({
- target_total_weight_kg: targetWeight,
- target_c_n_ratio: targetCN,
- available_materials: checked,
- priority: priority
- })
- });
+  const res = await fetch('/api/solid/optimize', {
+   method: 'POST',
+   headers: { 'Content-Type': 'application/json' },
+   body: JSON.stringify({
+    target_total_weight_kg: targetWeight,
+    target_c_n_ratio: targetCN,
+    available_materials: checked,
+    priority: priority
+   })
+  });
 
- const data = await res.json();
- renderOptimizationResult(data);
+  if (!res.ok) {
+   const msg = await parseApiError(res, 'Gagal mengoptimasi takaran bahan.');
+   setBoxError('opt-validation-error', msg);
+   return;
+  }
+
+  const data = await res.json();
+  renderOptimizationResult(data);
 
  } catch (err) {
- console.error('Optimizer error:', err);
+  console.error('Optimizer error:', err);
+  setBoxError('opt-validation-error', 'Koneksi ke server gagal saat menjalankan optimasi.');
  } finally {
- if (btn) btn.innerHTML = ' Jalankan AI Optimizer';
+  if (btn) {
+   btn.disabled = false;
+   btn.textContent = 'Hitung Takaran Optimal';
+  }
  }
 }
 
 function renderOptimizationResult(data) {
  const resBox = document.getElementById('opt-results-box');
+ const placeholder = document.getElementById('opt-placeholder');
  if (!resBox) return;
 
+ if (placeholder) placeholder.style.display = 'none';
  resBox.style.display = 'block';
  resBox.innerHTML = `
- <div style="background:rgba(16, 185, 129, 0.1); border:1px solid var(--border-accent); border-radius:var(--radius-md); padding:16px; margin-bottom:14px;">
- <h4 style="color:#34d399; margin-bottom:6px;"> Formula AI Berhasil Dihitung</h4>
- <p style="font-size:0.9rem; color:var(--text-muted);">Target C/N: <strong>${data.target_c_n_ratio}:1</strong> | Tercapai: <strong>${data.estimated_achieved_c_n}:1</strong> | Estimasi NPK: <strong>${data.estimated_npk}</strong></p>
+ <div class="info-callout" style="margin-top:0; margin-bottom:14px;">
+ <h3 style="color:var(--primary-dark); font-size:0.95rem; margin-bottom:4px;">Takaran Optimal Berhasil Dihitung</h3>
+ <p style="font-size:0.88rem; color:var(--text-main);">Target C/N: <strong>${data.target_c_n_ratio}:1</strong> | Tercapai: <strong>${data.estimated_achieved_c_n}:1</strong> | Estimasi NPK: <strong>${data.estimated_npk}</strong></p>
  </div>
- <table class="sni-table" style="margin-bottom:14px;">
+ <div class="table-responsive" style="margin-bottom:14px;">
+ <table class="sni-table">
  <thead>
  <tr>
  <th>Bahan Baku Rekomendasi</th>
@@ -359,20 +507,21 @@ function renderOptimizationResult(data) {
  ${data.materials.map(m => `
  <tr>
  <td><strong>${m.name}</strong></td>
- <td style="color:#34d399; font-weight:700;">${m.recommended_wet_kg} kg</td>
+ <td style="color:var(--primary); font-weight:700;">${m.recommended_wet_kg} kg</td>
  <td>${m.percentage}%</td>
- <td style="font-size:0.8rem; color:var(--text-muted);">${m.role}</td>
+ <td style="font-size:0.82rem; color:var(--text-muted);">${m.role}</td>
  </tr>
  `).join('')}
  </tbody>
  </table>
- <button class="btn btn-secondary btn-sm" id="btn-apply-opt-formula">
+ </div>
+ <button type="button" class="btn btn-secondary btn-sm" id="btn-apply-opt-formula">
  Terapkan Takaran Ini ke Formulator Utama
  </button>
  `;
 
  document.getElementById('btn-apply-opt-formula')?.addEventListener('click', () => {
- applyOptimizedToInputs(data.materials);
+  applyOptimizedToInputs(data.materials);
  });
 }
 
@@ -399,34 +548,40 @@ async function initSolidPresets() {
  if (!listContainer) return;
 
  try {
- const res = await fetch('/api/solid/recipes');
- const data = await res.json();
- const recipes = data.recipes || [];
+  const res = await fetch('/api/solid/recipes');
+  if (!res.ok) throw new Error('Gagal memuat resep bokashi');
+  const data = await res.json();
+  const recipes = data.recipes || [];
 
- listContainer.innerHTML = '';
- recipes.forEach(rc => {
- const card = document.createElement('div');
- card.className = 'recipe-card';
- card.innerHTML = `
- <div class="recipe-header">
- <div class="recipe-title">${rc.title}</div>
- <span class="recipe-tag">Waktu: ${rc.fermentation_time}</span>
- </div>
- <div class="recipe-summary">${rc.summary}</div>
- <div style="font-size:0.85rem; font-weight:600; color:#38bdf8; margin-bottom:8px;"> Komposisi Bahan:</div>
- <div class="ingredient-pills">
- ${rc.materials.map(m => `<span class="pill"><strong>${m.name}:</strong> ${m.qty}</span>`).join('')}
- </div>
- <div style="font-size:0.85rem; font-weight:600; color:#cbd5e1; margin-bottom:8px;"> Tahapan Pembuatan:</div>
- <ol class="step-list">
- ${rc.steps.map(s => `<li>${s}</li>`).join('')}
- </ol>
- `;
- listContainer.appendChild(card);
- });
+  if (recipes.length === 0) {
+   listContainer.innerHTML = '<div class="empty-state">Belum ada resep bokashi yang tersedia.</div>';
+  } else {
+   listContainer.innerHTML = '';
+   recipes.forEach(rc => {
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    card.innerHTML = `
+    <div class="recipe-header">
+    <div class="recipe-title">${rc.title}</div>
+    <span class="recipe-tag">Waktu: ${rc.fermentation_time}</span>
+    </div>
+    <div class="recipe-summary">${rc.summary}</div>
+    <div style="font-size:0.85rem; font-weight:700; color:var(--accent-sky); margin-bottom:8px;">Komposisi Bahan:</div>
+    <div class="ingredient-pills">
+    ${rc.materials.map(m => `<span class="pill"><strong>${m.name}:</strong> ${m.qty}</span>`).join('')}
+    </div>
+    <div style="font-size:0.85rem; font-weight:700; color:var(--text-main); margin-bottom:8px;">Tahapan Pembuatan:</div>
+    <ol class="step-list">
+    ${rc.steps.map(s => `<li>${s}</li>`).join('')}
+    </ol>
+    `;
+    listContainer.appendChild(card);
+   });
+  }
 
  } catch (err) {
- console.error('Failed loading solid recipes:', err);
+  console.error('Failed loading solid recipes:', err);
+  listContainer.innerHTML = '<div class="alert-error" role="alert">Gagal memuat referensi resep bokashi dari server.</div>';
  }
 
  // Attach optimizer trigger button
@@ -464,8 +619,7 @@ function initPOCBatchBrewModule() {
   const volChips = document.querySelectorAll('#brew-vol-chips .chip-btn');
   volChips.forEach(chip => {
     chip.addEventListener('click', () => {
-      volChips.forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
+      syncChipPressed(volChips, chip);
       const vol = chip.getAttribute('data-vol');
       if (volInput) {
         volInput.value = vol;
@@ -487,8 +641,17 @@ async function calculatePOCBatchBrew() {
   const purpose = document.getElementById('brew-purpose-select')?.value || 'all_purpose';
   const ftype = document.getElementById('brew-ftype-select')?.value || 'anaerob';
 
+  if (isNaN(vol) || vol < 1) {
+    setBoxError('brew-error-box', 'Volume drum minimal 1 Liter.');
+    return;
+  }
+  setBoxError('brew-error-box', null);
+
   const btn = document.getElementById('btn-calc-batch-brew');
-  if (btn) btn.innerHTML = '🧪 Menghitung Formulasi Batch...';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menghitung formulasi batch...';
+  }
 
   try {
     const res = await fetch('/api/liquid/batch-brew', {
@@ -501,13 +664,21 @@ async function calculatePOCBatchBrew() {
       })
     });
 
-    if (!res.ok) throw new Error('Failed to calculate batch brew');
+    if (!res.ok) {
+      const msg = await parseApiError(res, 'Gagal menghitung formulasi batch POC.');
+      setBoxError('brew-error-box', msg);
+      return;
+    }
     const data = await res.json();
     renderPOCBatchBrewResult(data);
   } catch (err) {
     console.error('Batch brew error:', err);
+    setBoxError('brew-error-box', 'Koneksi ke server gagal saat menghitung formulasi batch.');
   } finally {
-    if (btn) btn.innerHTML = 'Hitung Takaran Batch & Panduan Fermentasi';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Hitung Takaran Batch & Panduan Fermentasi';
+    }
   }
 }
 
@@ -534,10 +705,10 @@ function renderPOCBatchBrewResult(data) {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td><strong>${item.name}</strong></td>
-        <td style="color:#059669; font-weight:700;">${item.amount} ${item.unit}</td>
+        <td style="color:var(--primary); font-weight:700;">${item.amount} ${item.unit}</td>
         <td><span class="status-badge pass">${item.category}</span></td>
-        <td style="font-size:0.8rem; color:var(--text-muted);">${item.role}</td>
-        <td style="font-size:0.85rem; color:#475569;">Rp ${item.cost_est.toLocaleString()}</td>
+        <td style="font-size:0.82rem; color:var(--text-muted);">${item.role}</td>
+        <td style="font-size:0.85rem; color:var(--text-main);">Rp ${item.cost_est.toLocaleString()}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -585,6 +756,9 @@ function initPOCFieldScheduleModule() {
   modeBtnField?.addEventListener('click', () => {
     modeBtnField.className = 'btn btn-sm btn-primary';
     modeBtnTank.className = 'btn btn-sm btn-secondary';
+    modeBtnField.setAttribute('aria-pressed', 'true');
+    modeBtnTank.setAttribute('aria-pressed', 'false');
+    setBoxError('schedule-error-box', null);
     if (fieldInputs) fieldInputs.style.display = 'block';
     if (tankInputs) tankInputs.style.display = 'none';
     if (tankResults) tankResults.style.display = 'none';
@@ -594,6 +768,9 @@ function initPOCFieldScheduleModule() {
   modeBtnTank?.addEventListener('click', () => {
     modeBtnTank.className = 'btn btn-sm btn-primary';
     modeBtnField.className = 'btn btn-sm btn-secondary';
+    modeBtnTank.setAttribute('aria-pressed', 'true');
+    modeBtnField.setAttribute('aria-pressed', 'false');
+    setBoxError('schedule-error-box', null);
     if (fieldInputs) fieldInputs.style.display = 'none';
     if (tankInputs) tankInputs.style.display = 'block';
     if (fieldResults) fieldResults.style.display = 'none';
@@ -605,8 +782,7 @@ function initPOCFieldScheduleModule() {
   const areaInput = document.getElementById('field-area-input');
   areaChips.forEach(chip => {
     chip.addEventListener('click', () => {
-      areaChips.forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
+      syncChipPressed(areaChips, chip);
       const area = chip.getAttribute('data-area');
       if (areaInput) {
         areaInput.value = area;
@@ -631,8 +807,17 @@ async function calculateFieldSchedule() {
   const area = parseFloat(document.getElementById('field-area-input')?.value || '1000');
   const tankCap = parseFloat(document.getElementById('field-tank-cap-select')?.value || '16');
 
+  if (isNaN(area) || area <= 0) {
+    setBoxError('schedule-error-box', 'Luas lahan harus lebih besar dari 0 m².');
+    return;
+  }
+  setBoxError('schedule-error-box', null);
+
   const btn = document.getElementById('btn-calc-field-schedule');
-  if (btn) btn.innerHTML = '📅 Menyusun Jadwal...';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menyusun jadwal...';
+  }
 
   try {
     const res = await fetch('/api/liquid/field-schedule', {
@@ -645,13 +830,21 @@ async function calculateFieldSchedule() {
       })
     });
 
-    if (!res.ok) throw new Error('Failed to generate schedule');
+    if (!res.ok) {
+      const msg = await parseApiError(res, 'Gagal menyusun jadwal aplikasi lapangan.');
+      setBoxError('schedule-error-box', msg);
+      return;
+    }
     const data = await res.json();
     renderFieldScheduleResult(data);
   } catch (err) {
     console.error('Schedule error:', err);
+    setBoxError('schedule-error-box', 'Koneksi ke server gagal saat menyusun jadwal.');
   } finally {
-    if (btn) btn.innerHTML = 'Susun Kalender Aplikasi & Kebutuhan Musim';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Susun Kalender Aplikasi & Kebutuhan Musim';
+    }
   }
 }
 
@@ -687,13 +880,13 @@ function renderFieldScheduleResult(data) {
           <div class="timeline-stage-title">${st.stage_name}</div>
           <span class="timeline-timing">${st.timing}</span>
         </div>
-        <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:6px;"><strong>🎯 Target Fokus:</strong> ${st.target_focus}</p>
-        <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.82rem; background:#f8fafc; padding:8px 10px; border-radius:6px; margin-bottom:6px;">
-          <span>💧 <strong>Dosis per Tangki:</strong> <span style="color:#047857; font-weight:700;">${st.dose_per_tank}</span></span>
-          <span>🚜 <strong>Metode:</strong> ${st.method}</span>
-          <span>⚡ <strong>Volume Musim Ini:</strong> ${st.poc_volume_est} L POC / ${st.water_volume_est} L Air</span>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:6px;"><strong>Target Fokus:</strong> ${st.target_focus}</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.84rem; background:var(--bg-main); padding:8px 10px; border-radius:6px; margin-bottom:6px;">
+          <span><strong>Dosis per Tangki:</strong> <span style="color:var(--primary); font-weight:700;">${st.dose_per_tank}</span></span>
+          <span><strong>Metode:</strong> ${st.method}</span>
+          <span><strong>Volume Musim Ini:</strong> ${st.poc_volume_est} L POC / ${st.water_volume_est} L Air</span>
         </div>
-        <div style="font-size:0.8rem; color:#64748b;">💡 <em>Catatan: ${st.notes}</em></div>
+        <div style="font-size:0.82rem; color:var(--text-muted);"><em>Catatan: ${st.notes}</em></div>
       `;
       container.appendChild(item);
     });
@@ -720,11 +913,9 @@ async function initPOCRecipesModule() {
   const scaleChips = document.querySelectorAll('#recipe-global-scale-chips .chip-btn');
   const scaleInput = document.getElementById('recipe-global-scale-input');
 
-  // Scale chips listener
   scaleChips.forEach(chip => {
     chip.addEventListener('click', () => {
-      scaleChips.forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
+      syncChipPressed(scaleChips, chip);
       const val = parseFloat(chip.getAttribute('data-rvol') || '20');
       currentGlobalRecipeVol = val;
       if (scaleInput) scaleInput.value = val;
@@ -732,17 +923,14 @@ async function initPOCRecipesModule() {
     });
   });
 
-  // Scale input listener
   scaleInput?.addEventListener('input', () => {
     const val = parseFloat(scaleInput.value);
     if (!isNaN(val) && val > 0) {
       currentGlobalRecipeVol = val;
       scaleChips.forEach(c => {
-        if (parseFloat(c.getAttribute('data-rvol')) === val) {
-          c.classList.add('active');
-        } else {
-          c.classList.remove('active');
-        }
+        const match = parseFloat(c.getAttribute('data-rvol')) === val;
+        c.classList.toggle('active', match);
+        c.setAttribute('aria-pressed', match ? 'true' : 'false');
       });
       filterPOCRecipes();
     }
@@ -750,6 +938,7 @@ async function initPOCRecipesModule() {
 
   try {
     const res = await fetch('/api/liquid/recipes');
+    if (!res.ok) throw new Error('Gagal memuat resep POC');
     const data = await res.json();
     allPocRecipes = data.poc_recipes || [];
     allMols = data.mol_collection || [];
@@ -758,19 +947,18 @@ async function initPOCRecipesModule() {
     renderMOLCollection(allMols);
   } catch (err) {
     console.error('Failed to load POC recipes:', err);
-    if (container) container.innerHTML = '<p style="color:var(--danger);">Gagal memuat resep POC dari server.</p>';
+    if (container) container.innerHTML = '<div class="alert-error" role="alert">Gagal memuat resep POC dari server.</div>';
+    const molContainer = document.getElementById('mol-collection-container');
+    if (molContainer) molContainer.innerHTML = '<div class="alert-error" role="alert">Gagal memuat bank MOL dari server.</div>';
   }
 
-  // Search filter
   searchInput?.addEventListener('input', () => {
     filterPOCRecipes();
   });
 
-  // Category chip filter
   filterChips.forEach(chip => {
     chip.addEventListener('click', () => {
-      filterChips.forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
+      syncChipPressed(filterChips, chip);
       filterPOCRecipes();
     });
   });
@@ -835,45 +1023,44 @@ function renderPOCRecipes(recipes) {
     card.innerHTML = `
       <div class="recipe-header">
         <div class="recipe-title">${poc.title}</div>
-        <span class="recipe-tag">⏱️ Fermentasi: ${poc.fermentation_days}</span>
+        <span class="recipe-tag">Fermentasi: ${poc.fermentation_days}</span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-        <span style="color:#d97706; font-size:0.85rem; font-weight:600;">🏷️ Kategori: ${poc.category}</span>
-        <span style="background:${isScaled ? '#fef3c7' : '#e0f2fe'}; color:${isScaled ? '#92400e' : '#0369a1'}; border:1px solid ${isScaled ? '#fde68a' : '#bae6fd'}; border-radius:20px; padding:3px 12px; font-size:0.8rem; font-weight:700;">
-          📏 Skala: ${currentGlobalRecipeVol} L (${isScaled ? scaleFactor.toFixed(2) + 'x Resep Acuan ' + baseLiters + 'L' : 'Formula Acuan'})
+        <span style="color:var(--accent-amber); font-size:0.85rem; font-weight:600;">Kategori: ${poc.category}</span>
+        <span class="status-badge ${isScaled ? 'warning' : 'pass'}">
+          Skala: ${currentGlobalRecipeVol} L (${isScaled ? scaleFactor.toFixed(2) + 'x Resep Acuan ' + baseLiters + 'L' : 'Formula Acuan'})
         </span>
       </div>
       <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:12px;">${poc.highlights}</p>
-      
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <div style="font-size:0.85rem; font-weight:700; color:#059669;">🌿 Takaran Bahan Dinamis (${currentGlobalRecipeVol} Liter):</div>
-        <span style="font-size:0.75rem; color:#64748b; font-style:italic;">Proporsional otomatis</span>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <div style="font-size:0.85rem; font-weight:700; color:var(--primary);">Takaran Bahan Dinamis (${currentGlobalRecipeVol} Liter):</div>
+        <span style="font-size:0.78rem; color:var(--text-muted); font-style:italic;">Proporsional otomatis</span>
       </div>
       <div class="ingredient-pills" style="margin-bottom:12px;">
         ${ingredientsHtml}
       </div>
 
-      <div style="font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:6px;">🛠️ Cara Pembuatan:</div>
+      <div style="font-size:0.85rem; font-weight:700; color:var(--text-main); margin-bottom:6px;">Cara Pembuatan:</div>
       <ol class="step-list">
         ${poc.steps.map(s => `<li>${s}</li>`).join('')}
       </ol>
 
       ${poc.upgrade_zpt ? `
-        <div style="margin-top:12px; padding:10px; background:#ecfdf5; border-left:3px solid #059669; border-radius:4px; font-size:0.85rem; color:#064e3b;">
-          <strong>⚡ Panduan Upgrade ZPT & Dosis:</strong><br>
+        <div class="info-callout" style="margin-top:12px; font-size:0.85rem;">
+          <strong>Panduan Upgrade ZPT &amp; Dosis:</strong><br>
           ${poc.upgrade_zpt.vegetatif ? `• Vegetatif: ${poc.upgrade_zpt.vegetatif}<br>` : ''}
           ${poc.upgrade_zpt.generatif ? `• Generatif: ${poc.upgrade_zpt.generatif}<br>` : ''}
           ${poc.upgrade_zpt.all_purpose ? `• Dosis Umum: ${poc.upgrade_zpt.all_purpose}` : ''}
         </div>
       ` : ''}
 
-      <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span style="font-size:0.82rem; color:#64748b;">Ingin meracik formula ini dalam drum besar?</span>
-        <button type="button" class="btn btn-sm btn-secondary btn-load-to-brew" 
-          data-recipe-title="${poc.title}" 
-          data-recipe-cat="${poc.category}" 
-          style="font-size:0.8rem; padding:5px 12px; font-weight:600;">
-          🚀 Muat ke Formulator Drum (${currentGlobalRecipeVol} L)
+      <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border-subtle); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span style="font-size:0.84rem; color:var(--text-muted);">Ingin meracik formula ini dalam drum besar?</span>
+        <button type="button" class="btn btn-sm btn-secondary btn-load-to-brew"
+          data-recipe-title="${poc.title}"
+          data-recipe-cat="${poc.category}">
+          Muat ke Formulator Drum (${currentGlobalRecipeVol} L)
         </button>
       </div>
     `;
@@ -902,34 +1089,36 @@ function loadRecipeToDrumFormulator(poc, vol) {
   }
   const volChips = document.querySelectorAll('#brew-vol-chips .chip-btn');
   volChips.forEach(c => {
-    if (parseFloat(c.getAttribute('data-vol')) === vol) {
-      c.classList.add('active');
-    } else {
-      c.classList.remove('active');
-    }
+    const match = parseFloat(c.getAttribute('data-vol')) === vol;
+    c.classList.toggle('active', match);
+    c.setAttribute('aria-pressed', match ? 'true' : 'false');
   });
 
-  // 3. Set purpose select based on recipe category
+  // Map recipe category/title to valid #brew-purpose-select option values
   const purposeSelect = document.getElementById('brew-purpose-select');
   if (purposeSelect) {
     const cat = (poc.category || '').toLowerCase();
     const title = (poc.title || '').toLowerCase();
-    if (cat.includes('vegetatif') || title.includes('urine') || title.includes('amino') || title.includes('daun')) {
-      purposeSelect.value = 'vegetatif';
+    if (title.includes('ikan') || title.includes('faa') || title.includes('amino')) {
+      purposeSelect.value = 'fish_amino';
+    } else if (title.includes('psb') || title.includes('fotosintesis')) {
+      purposeSelect.value = 'psb';
+    } else if (cat.includes('vegetatif') || title.includes('urine') || title.includes('daun')) {
+      purposeSelect.value = 'vegetatif_n';
     } else if (cat.includes('generatif') || cat.includes('bunga') || title.includes('kalium') || title.includes('buah')) {
-      purposeSelect.value = 'generatif';
-    } else if (cat.includes('proteksi') || cat.includes('imun') || title.includes('silika') || title.includes('empon')) {
-      purposeSelect.value = 'proteksi';
+      purposeSelect.value = 'generatif_pk';
     } else {
       purposeSelect.value = 'all_purpose';
     }
   }
 
-  // 4. Trigger calculation
   calculatePOCBatchBrew();
 
-  // 5. Smooth scroll to formulator
-  document.getElementById('liquid-sub-brew')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById('liquid-sub-brew')?.scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block: 'start'
+  });
 }
 
 // 3.4 MOL Collection & ZPT Bank
@@ -937,8 +1126,7 @@ function initMOLModule() {
   const molFilterChips = document.querySelectorAll('#mol-filter-chips .chip-btn');
   molFilterChips.forEach(chip => {
     chip.addEventListener('click', () => {
-      molFilterChips.forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
+      syncChipPressed(molFilterChips, chip);
       const cat = chip.getAttribute('data-molfilter') || 'all';
 
       const filtered = allMols.filter(m => {
@@ -960,18 +1148,23 @@ function renderMOLCollection(mols) {
   const molContainer = document.getElementById('mol-collection-container');
   if (!molContainer) return;
 
+  if (!mols || mols.length === 0) {
+    molContainer.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">Tidak ada isolat MOL yang cocok dengan filter ini.</div>';
+    return;
+  }
+
   molContainer.innerHTML = '';
   mols.forEach(mol => {
     const div = document.createElement('div');
     div.className = 'recipe-card';
     div.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <strong style="color:#059669; font-size:1.05rem;">${mol.name}</strong>
+      <div class="recipe-header">
+        <strong style="color:var(--primary-dark); font-size:1.02rem;">${mol.name}</strong>
         <span class="status-badge pass">${mol.hormone}</span>
       </div>
       <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:10px;">${mol.function}</p>
-      <div style="font-size:0.85rem; color:#1e293b; background:#f8fafc; border:1px solid #e2e8f0; padding:10px 12px; border-radius:6px;">
-        <strong style="color:#047857;">🧪 Resep & Cara Biakan:</strong><br>
+      <div class="surface-subtle" style="font-size:0.85rem; color:var(--text-main);">
+        <strong style="color:var(--primary-dark);">Resep &amp; Cara Biakan:</strong><br>
         ${mol.recipe}
       </div>
     `;
@@ -985,9 +1178,13 @@ async function initPOCTroubleshootModule() {
   const mixContainer = document.getElementById('tank-mix-container');
 
   try {
-    // 1. Fetch troubleshooting data
-    const resT = await fetch('/api/liquid/troubleshooting');
+    const [resT, resM] = await Promise.all([
+      fetch('/api/liquid/troubleshooting'),
+      fetch('/api/liquid/tank-mix-guide')
+    ]);
+    if (!resT.ok || !resM.ok) throw new Error('Gagal memuat data diagnostik POC');
     troubleshootData = await resT.json();
+    tankMixData = await resM.json();
 
     symptomSelect?.addEventListener('change', () => {
       displayTroubleshootDetail(symptomSelect.value);
@@ -997,10 +1194,6 @@ async function initPOCTroubleshootModule() {
       displayTroubleshootDetail(troubleshootData[0].id);
     }
 
-    // 2. Fetch tank-mix data
-    const resM = await fetch('/api/liquid/tank-mix-guide');
-    tankMixData = await resM.json();
-
     if (mixContainer) {
       mixContainer.innerHTML = '';
       tankMixData.forEach(item => {
@@ -1009,14 +1202,16 @@ async function initPOCTroubleshootModule() {
         else if (item.status.includes('Syarat')) badgeClass = 'risk-warning';
 
         const card = document.createElement('div');
-        card.style.cssText = 'background:#ffffff; border:1px solid #e2e8f0; border-radius:var(--radius-sm); padding:12px; margin-bottom:8px;';
+        card.className = 'recipe-card';
+        card.style.marginBottom = '8px';
+        card.style.padding = '12px 14px';
         card.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong style="font-size:0.9rem; color:#0f172a;">${item.partner_material}</strong>
+          <div class="recipe-header" style="margin-bottom:6px;">
+            <strong style="font-size:0.9rem; color:var(--text-main);">${item.partner_material}</strong>
             <span class="risk-badge ${badgeClass}">${item.status}</span>
           </div>
-          <div style="font-size:0.82rem; color:#047857; font-weight:600; margin-bottom:4px;">📋 Aturan: ${item.rule}</div>
-          <div style="font-size:0.8rem; color:#64748b;">🔬 <em>Alasan Sains: ${item.scientific_reason}</em></div>
+          <div style="font-size:0.84rem; color:var(--primary-dark); font-weight:600; margin-bottom:4px;">Aturan: ${item.rule}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);"><em>Alasan Sains: ${item.scientific_reason}</em></div>
         `;
         mixContainer.appendChild(card);
       });
@@ -1024,6 +1219,9 @@ async function initPOCTroubleshootModule() {
 
   } catch (err) {
     console.error('Failed to load troubleshooting data:', err);
+    if (mixContainer) mixContainer.innerHTML = '<div class="alert-error" role="alert">Gagal memuat panduan campuran tangki dari server.</div>';
+    const titleEl = document.getElementById('trouble-title');
+    if (titleEl) titleEl.textContent = 'Gagal memuat data diagnostik dari server.';
   }
 }
 
@@ -1061,6 +1259,18 @@ async function calculateLiquidDose() {
   const method = document.getElementById('dose-method')?.value || 'Semprot Daun (Spraying)';
   const vol = parseFloat(document.getElementById('dose-vol')?.value || '16');
 
+  if (isNaN(vol) || vol <= 0) {
+    setBoxError('schedule-error-box', 'Kapasitas tangki harus lebih besar dari 0 Liter.');
+    return;
+  }
+  setBoxError('schedule-error-box', null);
+
+  const btn = document.getElementById('btn-calc-dose');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menghitung takaran...';
+  }
+
   try {
     const res = await fetch('/api/liquid/calculate-dose', {
       method: 'POST',
@@ -1073,10 +1283,22 @@ async function calculateLiquidDose() {
       })
     });
 
+    if (!res.ok) {
+      const msg = await parseApiError(res, 'Gagal menghitung takaran tangki.');
+      setBoxError('schedule-error-box', msg);
+      return;
+    }
+
     const data = await res.json();
     renderDoseResult(data);
   } catch (err) {
     console.error('Dose calc error:', err);
+    setBoxError('schedule-error-box', 'Koneksi ke server gagal saat menghitung takaran tangki.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Hitung Takaran Tangki & Konsentrasi';
+    }
   }
 }
 
@@ -1089,26 +1311,26 @@ function renderDoseResult(data) {
   resBox.style.display = 'block';
   resBox.innerHTML = `
     <div class="grid-3" style="margin-bottom:14px;">
-      <div class="metric-box">
+      <div class="metric-box metric-primary">
         <div class="metric-label">Kebutuhan POC</div>
-        <div class="metric-value" style="color:#059669;">${data.recommended_poc_cc} cc/ml</div>
+        <div class="metric-value metric-emerald">${data.recommended_poc_cc} cc/ml</div>
         <div class="metric-sub info">Untuk ${data.water_volume_liters} Liter Air</div>
       </div>
       <div class="metric-box">
         <div class="metric-label">Rasio Pengenceran</div>
-        <div class="metric-value" style="color:#2563eb;">${data.dilution_ratio}</div>
+        <div class="metric-value metric-sky">${data.dilution_ratio}</div>
         <div class="metric-sub">Standar Aman Daun</div>
       </div>
       <div class="metric-box">
         <div class="metric-label">Waktu Optimal</div>
-        <div class="metric-value" style="font-size:1.0rem; color:#d97706;">Pagi / Sore</div>
+        <div class="metric-value metric-amber" style="font-size:1.0rem;">Pagi / Sore</div>
         <div class="metric-sub">Stomata Terbuka</div>
       </div>
     </div>
-    <div style="background:#f8fafc; padding:14px; border-radius:var(--radius-sm); border:1px solid #e2e8f0;">
-      <p style="margin-bottom:6px;"><strong>⏱️ Frekuensi Aplikasi:</strong> ${data.application_frequency}</p>
-      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;"><strong>💡 Petunjuk Teknis:</strong></p>
-      <ul style="padding-left:18px; font-size:0.85rem; color:#334155;">
+    <div class="surface-subtle">
+      <p style="margin-bottom:6px;"><strong>Frekuensi Aplikasi:</strong> ${data.application_frequency}</p>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:8px;"><strong>Petunjuk Teknis:</strong></p>
+      <ul style="padding-left:18px; font-size:0.86rem; color:var(--text-main);">
         ${data.special_tips.map(t => `<li style="margin-bottom:4px;">${t}</li>`).join('')}
       </ul>
     </div>
@@ -1121,6 +1343,14 @@ async function checkLiquidSNI() {
   const ph = parseFloat(document.getElementById('sni-ph')?.value || '6.8');
   const salm = document.getElementById('sni-salmonella')?.value || 'Negatif';
   const ecoli = parseFloat(document.getElementById('sni-ecoli')?.value || '10');
+
+  const btn = document.getElementById('btn-check-liquid-sni');
+  const resBox = document.getElementById('liquid-sni-result-box');
+  const placeholder = document.getElementById('liquid-sni-placeholder');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Memvalidasi standar mutu...';
+  }
 
   try {
     const res = await fetch('/api/liquid/sni-check', {
@@ -1135,10 +1365,30 @@ async function checkLiquidSNI() {
       })
     });
 
+    if (!res.ok) {
+      const msg = await parseApiError(res, 'Input uji lab tidak valid.');
+      if (placeholder) placeholder.style.display = 'none';
+      if (resBox) {
+        resBox.style.display = 'block';
+        resBox.innerHTML = `<div class="alert-error" role="alert">${msg}</div>`;
+      }
+      return;
+    }
+
     const data = await res.json();
     renderLiquidSNIResult(data);
   } catch (err) {
     console.error('SNI Check error:', err);
+    if (placeholder) placeholder.style.display = 'none';
+    if (resBox) {
+      resBox.style.display = 'block';
+      resBox.innerHTML = '<div class="alert-error" role="alert">Koneksi ke server gagal saat validasi mutu POC.</div>';
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Validasi Standar Baku Mutu POC';
+    }
   }
 }
 
@@ -1152,31 +1402,33 @@ function renderLiquidSNIResult(data) {
   const isPass = data.overall_status.includes('Memenuhi');
 
   resBox.innerHTML = `
-    <div style="padding:14px; border-radius:var(--radius-md); background:${isPass ? 'rgba(5,150,105,0.08)' : 'rgba(220,38,38,0.08)'}; border:1px solid ${isPass ? '#059669' : '#dc2626'}; margin-bottom:14px;">
-      <h4 style="color:${isPass ? '#047857' : '#b91c1c'};">${isPass ? '✅' : '⚠️'} ${data.overall_status}</h4>
+    <div style="padding:14px; border-radius:var(--radius-md); background:${isPass ? 'var(--primary-tint)' : '#fef2f2'}; border:1px solid ${isPass ? 'var(--primary-border)' : '#fecaca'}; margin-bottom:14px;">
+      <h3 style="color:${isPass ? 'var(--primary-dark)' : 'var(--danger)'}; font-size:0.95rem;">${data.overall_status}</h3>
     </div>
-    <table class="sni-table" style="margin-bottom:14px;">
-      <thead>
-        <tr>
-          <th>Parameter Mutu POC</th>
-          <th>Hasil Uji</th>
-          <th>Baku Mutu (Permentan 261/2019)</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${data.details.map(d => `
+    <div class="table-responsive" style="margin-bottom:14px;">
+      <table class="sni-table">
+        <thead>
           <tr>
-            <td><strong>${d.parameter}</strong></td>
-            <td>${d.measured_value} ${d.unit}</td>
-            <td>${d.standard_range} ${d.unit}</td>
-            <td><span class="status-badge ${d.status.includes('Lolos') ? 'pass' : 'fail'}">${d.status}</span></td>
+            <th>Parameter Mutu POC</th>
+            <th>Hasil Uji</th>
+            <th>Baku Mutu (Permentan 261/2019)</th>
+            <th>Status</th>
           </tr>
-        `).join('')}
-      </tbody>
-    </table>
-    <div style="font-size:0.85rem; color:#334155; background:#f8fafc; border:1px solid #e2e8f0; padding:12px; border-radius:6px;">
-      <strong style="color:#064e3b;">📌 Catatan & Saran Perbaikan Formula:</strong><br>
+        </thead>
+        <tbody>
+          ${data.details.map(d => `
+            <tr>
+              <td><strong>${d.parameter}</strong></td>
+              <td>${d.measured_value} ${d.unit}</td>
+              <td>${d.standard_range} ${d.unit}</td>
+              <td><span class="status-badge ${d.status.includes('Lolos') ? 'pass' : 'fail'}">${d.status}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="surface-subtle" style="font-size:0.86rem; color:var(--text-main);">
+      <strong style="color:var(--primary-dark);">Catatan &amp; Saran Perbaikan Formula:</strong><br>
       ${data.improvement_advice.map(a => `• ${a}`).join('<br>')}
     </div>
   `;
@@ -1185,72 +1437,106 @@ function renderLiquidSNIResult(data) {
 
 // 4. Economics & HPP Module
 function initEconomicsModule() {
- document.getElementById('btn-calc-economics')?.addEventListener('click', calculateEconomics);
+  document.getElementById('btn-calc-economics')?.addEventListener('click', calculateEconomics);
 }
 
 async function calculateEconomics() {
- const type = document.getElementById('eco-type')?.value || 'Padat (kg)';
- const vol = parseFloat(document.getElementById('eco-volume')?.value || '1000');
- const rawCost = parseFloat(document.getElementById('eco-raw-cost')?.value || '250000');
- const bioCost = parseFloat(document.getElementById('eco-bio-cost')?.value || '80000');
- const labor = parseFloat(document.getElementById('eco-labor-cost')?.value || '300000');
- const packCost = parseFloat(document.getElementById('eco-pack-cost')?.value || '150000');
- const capex = parseFloat(document.getElementById('eco-capex')?.value || '10000000');
- const depMonths = parseInt(document.getElementById('eco-dep-months')?.value || '36');
- const sellPrice = parseFloat(document.getElementById('eco-price')?.value || '2500');
+  const type = document.getElementById('eco-type')?.value || 'Padat (kg)';
+  const vol = parseFloat(document.getElementById('eco-volume')?.value || '1000');
+  const rawCost = parseFloat(document.getElementById('eco-raw-cost')?.value || '250000');
+  const bioCost = parseFloat(document.getElementById('eco-bio-cost')?.value || '80000');
+  const labor = parseFloat(document.getElementById('eco-labor-cost')?.value || '300000');
+  const packCost = parseFloat(document.getElementById('eco-pack-cost')?.value || '150000');
+  const capex = parseFloat(document.getElementById('eco-capex')?.value || '10000000');
+  const depMonths = parseInt(document.getElementById('eco-dep-months')?.value || '36', 10);
+  const batchesPerMonth = parseFloat(document.getElementById('eco-batches-month')?.value || '2.0');
+  const fixedOverhead = parseFloat(document.getElementById('eco-overhead-cost')?.value || '100000');
+  const sellPrice = parseFloat(document.getElementById('eco-price')?.value || '2500');
 
- try {
- const res = await fetch('/api/economics/calculate', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({
- fertilizer_type: type,
- batch_volume: vol,
- raw_material_cost: rawCost,
- bioactivator_cost: bioCost,
- labor_cost: labor,
- energy_packaging_cost: packCost,
- capex_equipment: capex,
- depreciation_months: depMonths,
- target_selling_price: sellPrice
- })
- });
+  if (isNaN(vol) || vol <= 0) {
+    setBoxError('eco-error-box', 'Target volume batch harus lebih besar dari 0.');
+    return;
+  }
+  setBoxError('eco-error-box', null);
 
- const data = await res.json();
- renderEconomicsResult(data);
+  const btn = document.getElementById('btn-calc-economics');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menghitung HPP...';
+  }
 
- } catch (err) {
- console.error('Economics calc error:', err);
- }
+  try {
+    const res = await fetch('/api/economics/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fertilizer_type: type,
+        batch_volume: vol,
+        raw_material_cost: rawCost,
+        bioactivator_cost: bioCost,
+        labor_cost: labor,
+        energy_packaging_cost: packCost,
+        capex_equipment: capex,
+        depreciation_months: depMonths,
+        batches_per_month: batchesPerMonth,
+        fixed_overhead_cost: fixedOverhead,
+        target_selling_price: sellPrice
+      })
+    });
+
+    if (!res.ok) {
+      const msg = await parseApiError(res, 'Gagal menghitung HPP & kelayakan usaha.');
+      setBoxError('eco-error-box', msg);
+      return;
+    }
+
+    const data = await res.json();
+    renderEconomicsResult(data);
+
+  } catch (err) {
+    console.error('Economics calc error:', err);
+    setBoxError('eco-error-box', 'Koneksi ke server gagal saat menghitung HPP.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Hitung HPP & Kelayakan Usaha';
+    }
+  }
 }
 
 function renderEconomicsResult(data) {
- const resBox = document.getElementById('eco-results-box');
- if (!resBox) return;
+  const resBox = document.getElementById('eco-results-box');
+  const placeholder = document.getElementById('eco-placeholder');
+  if (!resBox) return;
 
- resBox.style.display = 'block';
- const unitName = data.fertilizer_type.includes('Padat') ? 'kg' : 'Liter/Botol';
+  if (placeholder) placeholder.style.display = 'none';
+  resBox.style.display = 'block';
+  const unitName = data.fertilizer_type.includes('Padat') ? 'kg' : 'Liter/Botol';
 
- document.getElementById('eco-hpp-val').textContent = `Rp ${Math.round(data.unit_cost_hpp).toLocaleString('id-ID')}`;
- document.getElementById('eco-profit-val').textContent = `Rp ${Math.round(data.net_profit).toLocaleString('id-ID')}`;
- document.getElementById('eco-margin-val').textContent = `${data.profit_margin_pct}%`;
- document.getElementById('eco-bep-val').textContent = `${data.break_even_units.toLocaleString('id-ID')} ${unitName}`;
+  document.getElementById('eco-hpp-val').textContent = `Rp ${Math.round(data.unit_cost_hpp).toLocaleString('id-ID')}`;
+  document.getElementById('eco-profit-val').textContent = `Rp ${Math.round(data.net_profit).toLocaleString('id-ID')}`;
+  document.getElementById('eco-margin-val').textContent = `Margin: ${data.profit_margin_pct}%`;
+  document.getElementById('eco-bep-val').textContent = data.break_even_units < 0
+    ? 'Tidak Tercapai'
+    : `${data.break_even_units.toLocaleString('id-ID')} ${unitName}`;
 
- // Insights
- const insightElem = document.getElementById('eco-insights-list');
- if (insightElem) {
- insightElem.innerHTML = data.insights.map(i => `<li>${i}</li>`).join('');
- }
+  const insightElem = document.getElementById('eco-insights-list');
+  if (insightElem) {
+    insightElem.innerHTML = data.insights.map(i => `<li style="margin-bottom:4px;">${i}</li>`).join('');
+  }
 
- // Chart
- renderEconomicsChart(data);
+  renderEconomicsChart(data);
 }
 
 function renderEconomicsChart(data) {
  const ctx = document.getElementById('eco-chart-canvas');
  if (!ctx) return;
 
- if (economicsChart) economicsChart.destroy();
+ if (economicsChart) {
+ economicsChart.data.datasets[0].data = [data.total_production_cost, Math.max(0, data.net_profit)];
+ economicsChart.update('none');
+ return;
+ }
 
  economicsChart = new Chart(ctx, {
  type: 'doughnut',
@@ -1300,8 +1586,7 @@ function initFermentedChemicalPOCModule() {
   // Volume Chips
   volChips.forEach(chip => {
     chip.addEventListener('click', () => {
-      volChips.forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
+      syncChipPressed(volChips, chip);
       const vol = parseFloat(chip.getAttribute('data-cvol') || '100');
       if (volInput) {
         volInput.value = vol;
@@ -1338,10 +1623,23 @@ async function calculateFermentedChemicalPOC() {
       { name: 'ZA (21-0-0 + 24S)', weight_kg: parseFloat(document.getElementById('chem-input-za')?.value || '0') },
       { name: 'MKP (0-52-34)', weight_kg: parseFloat(document.getElementById('chem-input-mkp')?.value || '0') }
     ].filter(item => item.weight_kg > 0);
+
+    if (customChemicals.length === 0) {
+      setBoxError('chem-error-box', 'Masukkan minimal 1 pupuk kimia dengan berat lebih dari 0 kg untuk mode kustom.');
+      return;
+    }
   }
+  if (isNaN(vol) || vol < 1) {
+    setBoxError('chem-error-box', 'Kapasitas wadah drum minimal 1 Liter.');
+    return;
+  }
+  setBoxError('chem-error-box', null);
 
   const btn = document.getElementById('btn-calc-chem-poc');
-  if (btn) btn.innerHTML = '⚗️ Menghitung Formulasi Organo-Kimia...';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menghitung formulasi organo-kimia...';
+  }
 
   try {
     const res = await fetch('/api/liquid/fermented-chemical-poc', {
@@ -1356,13 +1654,21 @@ async function calculateFermentedChemicalPOC() {
       })
     });
 
-    if (!res.ok) throw new Error('Gagal menghitung POC kimia terfermentasi');
+    if (!res.ok) {
+      const msg = await parseApiError(res, 'Gagal menghitung POC kimia terfermentasi.');
+      setBoxError('chem-error-box', msg);
+      return;
+    }
     const data = await res.json();
     renderFermentedChemicalPOCResult(data);
   } catch (err) {
     console.error('Chemical POC error:', err);
+    setBoxError('chem-error-box', 'Koneksi ke server gagal saat menghitung POC organo-kimia.');
   } finally {
-    if (btn) btn.innerHTML = '⚗️ Hitung Resep Organo-Kimia & Protokol Fermentasi';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Hitung Resep Organo-Kimia & Protokol Fermentasi';
+    }
   }
 }
 
@@ -1385,12 +1691,12 @@ function renderFermentedChemicalPOCResult(data) {
       banner.style.background = '#ecfdf5';
       banner.style.color = '#065f46';
       banner.style.border = '1px solid #a7f3d0';
-      banner.innerHTML = `🛡️ <strong>Status Biologis:</strong> ${data.osmotic_safety_status}`;
+      banner.innerHTML = `<strong>Status Biologis:</strong> ${data.osmotic_safety_status}`;
     } else {
       banner.style.background = '#fef2f2';
       banner.style.color = '#991b1b';
       banner.style.border = '1px solid #fecaca';
-      banner.innerHTML = `⚠️ <strong>Peringatan Salinitas:</strong> ${data.osmotic_safety_status}`;
+      banner.innerHTML = `<strong>Peringatan Salinitas:</strong> ${data.osmotic_safety_status}`;
     }
   }
 
@@ -1411,23 +1717,22 @@ function renderFermentedChemicalPOCResult(data) {
     data.chemical_ingredients.forEach(c => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><strong style="color:#0f172a;">${c.name}</strong> <span style="font-size:0.75rem; color:#64748b;">(Pupuk Kimia)</span></td>
-        <td style="color:#0284c7; font-weight:700;">${c.weight_kg} kg</td>
-        <td style="font-size:0.8rem; color:#475569;">Suplai hara N: ${c.n_pct}%, P2O5: ${c.p2o5_pct}%, K2O: ${c.k2o_pct}%</td>
-        <td style="font-size:0.82rem; color:#334155;">Rp ${c.cost.toLocaleString()}</td>
+        <td><strong style="color:var(--text-main);">${c.name}</strong> <span style="font-size:0.78rem; color:var(--text-muted);">(Pupuk Kimia)</span></td>
+        <td style="color:var(--accent-sky); font-weight:700;">${c.weight_kg} kg</td>
+        <td style="font-size:0.82rem; color:var(--text-muted);">Suplai hara N: ${c.n_pct}%, P2O5: ${c.p2o5_pct}%, K2O: ${c.k2o_pct}%</td>
+        <td style="font-size:0.84rem; color:var(--text-main);">Rp ${c.cost.toLocaleString()}</td>
       `;
       tbody.appendChild(tr);
     });
 
-    // Biologicals
     data.biological_ingredients.forEach(b => {
       const tr = document.createElement('tr');
-      tr.style.background = '#f8fafc';
+      tr.style.background = 'var(--bg-main)';
       tr.innerHTML = `
-        <td><strong style="color:#047857;">${b.name}</strong></td>
-        <td style="color:#059669; font-weight:700;">${b.amount} ${b.unit}</td>
-        <td style="font-size:0.8rem; color:#475569;">${b.role}</td>
-        <td style="font-size:0.82rem; color:#334155;">${b.cost > 0 ? 'Rp ' + b.cost.toLocaleString() : 'Gratis / Murah'}</td>
+        <td><strong style="color:var(--primary-dark);">${b.name}</strong></td>
+        <td style="color:var(--primary); font-weight:700;">${b.amount} ${b.unit}</td>
+        <td style="font-size:0.82rem; color:var(--text-muted);">${b.role}</td>
+        <td style="font-size:0.84rem; color:var(--text-main);">${b.cost > 0 ? 'Rp ' + b.cost.toLocaleString() : 'Gratis / Murah'}</td>
       `;
       tbody.appendChild(tr);
     });

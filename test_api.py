@@ -7,7 +7,6 @@ if sys.stdout.encoding != 'utf-8':
     except Exception:
         pass
 
-# Add root to sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app.services.solid_fertilizer import calculate_solid_fertilizer, ORGANIC_DATABASE, SOLID_PRESET_RECIPES
@@ -51,7 +50,7 @@ print(f"   Measured C-Organic: {c_sni_item.measured_value}% | Status: {c_sni_ite
 assert "Melebihi Batas SNI" in c_sni_item.status
 print("   PASS: C-Organic > 32% is correctly flagged as exceeding SNI standard!")
 
-print("\n=== 3. Testing SLSQP Optimizer with Moisture Correction & Feasibility ===")
+print("\n=== 3. Testing SPG Optimizer with Moisture Correction & Feasibility ===")
 opt_req = SolidOptimizationRequest(
     target_total_weight_kg=1000.0,
     target_c_n_ratio=28.0,
@@ -206,7 +205,7 @@ opt_waste_req = SolidOptimizationRequest(
 opt_waste_res = optimize_solid_formulation(opt_waste_req)
 print(f"   Waste Optimizer Target C/N: {opt_waste_res.target_c_n_ratio} | Achieved: {opt_waste_res.estimated_achieved_c_n}")
 assert abs(sum(m.recommended_wet_kg for m in opt_waste_res.materials) - 500.0) < 0.2
-print("   PASS: All 10 organic waste variants calculate correctly and integrate seamlessly with SLSQP Optimizer!")
+print("   PASS: All 10 organic waste variants calculate correctly and integrate with SPG Optimizer!")
 
 print("\n=== 11. Testing Fermented Chemical POC (Organo-Kimia) Calculation Engine ===")
 chem_catalog = get_chemical_catalog()
@@ -247,5 +246,48 @@ print(f"   Custom NPK Label: {chem_res_custom.estimated_npk_label}")
 assert chem_res_custom.effective_liquid_liters == 42.5
 assert len(chem_res_custom.chemical_ingredients) == 3
 print("   PASS: Fermented Chemical POC engine correctly handles presets, custom NPK salts, salinity, and bio-carrier scaling!")
+
+print("\n=== 12. Testing Edge Cases (Zero-N Mineral, Deficit BEP, Empty Custom Chem, Duplicate Optimizer) ===")
+# 12a. Zero-N mineral mix should NOT falsely pass SNI C/N
+mineral_only = calculate_solid_fertilizer(SolidCalculationRequest(
+    materials=[MaterialInput(name="Dolomit (Kapur Pertanian)", weight_kg=100.0)],
+    fermentation_days=14
+))
+cn_check = next(e for e in mineral_only.sni_evaluation if e.parameter == "Rasio C/N")
+assert "Tidak Valid" in cn_check.status, f"Expected Tidak Valid, got {cn_check.status}"
+print("   PASS: Zero-nitrogen mineral mix is flagged as Tidak Valid instead of falsely passing SNI.")
+
+# 12b. Deficit BEP should not format 'inf kg' in insights
+deficit_eco = calculate_economics(EconomicsRequest(
+    fertilizer_type="Padat (kg)",
+    batch_volume=100.0,
+    raw_material_cost=500000.0,
+    target_selling_price=1000.0
+))
+assert deficit_eco.break_even_units == -1.0
+assert all("inf" not in line.lower() for line in deficit_eco.insights), f"Found 'inf' in insights: {deficit_eco.insights}"
+print("   PASS: Deficit BEP returns -1.0 and clean Indonesian message without 'inf'.")
+
+# 12c. Custom chemical POC with empty list should raise ValueError (not silently fallback)
+try:
+    calculate_fermented_chemical_poc(FermentedChemicalPOCRequest(
+        drum_volume_liters=100.0,
+        recipe_preset="custom",
+        chemical_fertilizers=[]
+    ))
+    assert False, "Expected ValueError for empty custom chemical_fertilizers"
+except ValueError:
+    print("   PASS: Empty custom chemical_fertilizers raises ValueError.")
+
+# 12d. Duplicate materials in optimizer should be deduplicated
+dup_opt = optimize_solid_formulation(SolidOptimizationRequest(
+    target_total_weight_kg=500.0,
+    target_c_n_ratio=28.0,
+    available_materials=["Kotoran Sapi", "Kotoran Sapi"],
+    priority="balanced"
+))
+assert "Gagal" in dup_opt.feasibility_status
+print("   PASS: Duplicate optimizer materials are deduplicated properly.")
+
 
 print("\nALL AUDIT & EXTENDED POC/WASTE/CHEM TEST CASES PASSED WITH 100% SUCCESS!")
