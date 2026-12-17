@@ -125,6 +125,7 @@
                 <h2 class="card-title">Evaluasi Kualitas &amp; Profil Hara</h2>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span class="card-badge" id="solid-suitability-badge">Hasil Terkini</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-save-solid-calc">Simpan</button>
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-print-solid-calc">Cetak / PDF</button>
                 </div>
               </div>
@@ -420,6 +421,7 @@
                 <h2 class="card-title">Rincian Komposisi &amp; Standar Batch</h2>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span class="card-badge" id="brew-badge-purpose">Formula Siap Seduh</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-save-brew">Simpan</button>
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-print-brew">Cetak / PDF</button>
                 </div>
               </div>
@@ -954,6 +956,7 @@
                   <h3 class="card-title" id="chem-res-title">POC Bio-NPK Mutiara</h3>
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <span class="card-badge" id="chem-res-badge">100 L Drum</span>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-save-chem-poc">Simpan</button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-print-chem-poc">Cetak / PDF</button>
                   </div>
                 </div>
@@ -1121,7 +1124,10 @@
             <div id="eco-results-box" style="display:none;">
               <div class="card-header" style="margin-bottom:14px;">
                 <h3 class="card-title">Ringkasan Kelayakan Finansial</h3>
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-print-economics">Cetak / PDF</button>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-save-economics">Simpan</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-print-economics">Cetak / PDF</button>
+                </div>
               </div>
               <div class="grid-2" style="margin-bottom:16px;">
                 <div class="metric-box metric-primary">
@@ -1162,6 +1168,24 @@
         </div>
       </div>
     </section>
+
+    <section style="margin-top: 24px;">
+      <details class="price-editor-panel" id="saved-history-panel">
+        <summary class="price-editor-summary">
+          <span>Riwayat Formula Tersimpan (PostgreSQL)</span>
+          <span class="card-badge" id="saved-history-count">0 tersimpan</span>
+        </summary>
+        <div class="price-editor-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <span style="font-size:0.84rem; color:var(--text-muted);">Formula yang Anda simpan tersimpan permanen di database PostgreSQL Railway.</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-history">Muat Ulang</button>
+          </div>
+          <div id="saved-history-list">
+            <div class="empty-state">Belum ada formula tersimpan. Klik tombol <strong>Simpan</strong> pada hasil perhitungan untuk menyimpan ke database.</div>
+          </div>
+        </div>
+      </details>
+    </section>
   </main>
 
   <div id="print-report-root" aria-hidden="true"></div>
@@ -1171,7 +1195,7 @@
       261/2019</p>
   </footer>
 
-  <script defer src="/static/js/app.js?v=3"></script>
+  <script defer src="/static/js/app.js?v=4"></script>
 </body>
 
 </html>

@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -7,6 +8,16 @@ from fastapi.responses import FileResponse
 from typing import Any, List
 
 from app.core.config import settings
+from app.core.database import (
+    init_db,
+    check_db_health,
+    get_saved_prices,
+    upsert_saved_prices,
+    clear_saved_prices,
+    list_saved_formulas,
+    create_saved_formula,
+    delete_saved_formula,
+)
 from app.models.schemas import (
     SolidCalculationRequest, SolidCalculationResponse,
     SolidOptimizationRequest, SolidOptimizationResponse,
@@ -16,7 +27,8 @@ from app.models.schemas import (
     POCFieldScheduleRequest, POCFieldScheduleResponse,
     POCTroubleshootItem, POCTankMixItem,
     FermentedChemicalPOCRequest, FermentedChemicalPOCResponse,
-    EconomicsRequest, EconomicsResponse
+    EconomicsRequest, EconomicsResponse,
+    ChemicalPricesUpdateRequest, SavedFormulaCreateRequest
 )
 from app.services.solid_fertilizer import (
     ORGANIC_DATABASE, SOLID_PRESET_RECIPES, calculate_solid_fertilizer
@@ -32,10 +44,17 @@ from app.services.fermented_chemical_poc import (
 from app.services.optimizer import optimize_solid_formulation
 from app.services.economics import calculate_economics
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.PROJECT_VERSION,
-    description=settings.PROJECT_DESCRIPTION
+    description=settings.PROJECT_DESCRIPTION,
+    lifespan=lifespan,
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -102,7 +121,8 @@ async def health_check():
         "status": "healthy",
         "app": settings.PROJECT_NAME,
         "version": settings.PROJECT_VERSION,
-        "features": ["pupuk_padat", "pupuk_cair", "ai_optimizer", "economics"]
+        "database": check_db_health(),
+        "features": ["pupuk_padat", "pupuk_cair", "ai_optimizer", "economics", "postgres_storage"]
     }
 
 
@@ -202,6 +222,58 @@ async def calculate_fermented_chemical_poc_endpoint(req: FermentedChemicalPOCReq
 async def calculate_economics_endpoint(req: EconomicsRequest):
     try:
         return calculate_economics(req)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/db/prices")
+async def get_db_prices_endpoint():
+    return {"prices": get_saved_prices(), "database": check_db_health()}
+
+
+@app.put("/api/db/prices")
+async def update_db_prices_endpoint(req: ChemicalPricesUpdateRequest):
+    try:
+        saved = upsert_saved_prices(req.prices)
+        return {"prices": saved}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.delete("/api/db/prices")
+async def reset_db_prices_endpoint():
+    try:
+        clear_saved_prices()
+        return {"status": "cleared"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/db/formulas")
+async def list_db_formulas_endpoint(limit: int = 30):
+    return {"formulas": list_saved_formulas(limit=limit), "database": check_db_health()}
+
+
+@app.post("/api/db/formulas")
+async def create_db_formula_endpoint(req: SavedFormulaCreateRequest):
+    try:
+        return create_saved_formula(
+            module_type=req.module_type,
+            title=req.title,
+            summary=req.summary,
+            result_json=req.result_json,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.delete("/api/db/formulas/{formula_id}")
+async def delete_db_formula_endpoint(formula_id: int):
+    try:
+        deleted = delete_saved_formula(formula_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Riwayat formula tidak ditemukan.")
+        return {"deleted": True, "id": formula_id}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

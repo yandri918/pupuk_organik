@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSolidPresets();
   initEconomicsModule();
   initPrintButtons();
+  initDatabaseHistoryModule();
 });
 
 async function checkServerHealth() {
@@ -35,8 +36,9 @@ async function checkServerHealth() {
   try {
     const res = await fetch('/api/health');
     if (res.ok) {
+      const data = await res.json();
       badge.classList.remove('status-offline');
-      text.textContent = 'Server Terhubung';
+      text.textContent = data.database === 'connected' ? 'Server & PostgreSQL Aktif' : 'Server Terhubung';
     } else {
       throw new Error('Health check failed');
     }
@@ -1677,7 +1679,10 @@ async function loadChemicalCatalogInputs() {
   };
 
   try {
-    const res = await fetch('/api/liquid/chemical-fertilizers');
+    const [res, dbPricesRes] = await Promise.all([
+      fetch('/api/liquid/chemical-fertilizers'),
+      fetch('/api/db/prices').catch(() => null)
+    ]);
     if (!res.ok) throw new Error('Gagal memuat katalog pupuk kimia');
     const data = await res.json();
     const chemicals = data.chemicals || [];
@@ -1689,8 +1694,27 @@ async function loadChemicalCatalogInputs() {
       return;
     }
 
-    const savedPrices = getSavedChemPrices();
+    let dbPrices = {};
+    if (dbPricesRes && dbPricesRes.ok) {
+      const dbData = await dbPricesRes.json();
+      dbPrices = dbData.prices || {};
+    }
+    const savedPrices = Object.keys(dbPrices).length > 0 ? dbPrices : getSavedChemPrices();
+    if (Object.keys(dbPrices).length > 0) saveChemPrices(dbPrices);
     const debouncedCalc = debounce(calculateFermentedChemicalPOC, 350);
+    const debouncedSyncPrices = debounce(async () => {
+      const currentPrices = getCurrentCustomPrices();
+      saveChemPrices(currentPrices);
+      try {
+        await fetch('/api/db/prices', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prices: currentPrices })
+        });
+      } catch {
+        // localStorage fallback already saved
+      }
+    }, 600);
 
     if (grid) {
       grid.innerHTML = '';
@@ -1736,15 +1760,16 @@ async function loadChemicalCatalogInputs() {
           if (name && !isNaN(val) && val >= 0) {
             const meta = document.querySelector(`.chem-price-meta[data-chem-name="${CSS.escape(name)}"]`);
             if (meta) meta.textContent = `Rp ${val.toLocaleString('id-ID')}/kg`;
-            saveChemPrices(getCurrentCustomPrices());
+            debouncedSyncPrices();
             debouncedCalc();
           }
         });
       });
     }
 
-    resetBtn?.addEventListener('click', () => {
+    resetBtn?.addEventListener('click', async () => {
       try { localStorage.removeItem(CHEM_PRICES_STORAGE_KEY); } catch {}
+      try { await fetch('/api/db/prices', { method: 'DELETE' }); } catch {}
       document.querySelectorAll('.chem-price-input').forEach(inp => {
         const defPrice = parseFloat(inp.getAttribute('data-default-price') || '0');
         const name = inp.getAttribute('data-chem-name');
@@ -2222,6 +2247,148 @@ function printEconomicsReport() {
       <ul class="print-list">${(d.insights || []).map(i => `<li>${i}</li>`).join('')}</ul>
     </div>
   `);
+}
+
+// Database Saved Formula History (PostgreSQL)
+function initDatabaseHistoryModule() {
+  document.getElementById('btn-refresh-history')?.addEventListener('click', loadSavedFormulas);
+  document.getElementById('btn-save-solid-calc')?.addEventListener('click', (e) => {
+    if (!lastSolidCalc) return;
+    saveFormulaToDB(
+      'Kompos & Bokashi',
+      `Kompos ${lastSolidCalc.total_wet_weight_kg} kg (C/N ${lastSolidCalc.estimated_current_c_n_ratio}:1)`,
+      `NPK ${lastSolidCalc.dry_basis_n_pct}%-${lastSolidCalc.dry_basis_p2o5_pct}%-${lastSolidCalc.dry_basis_k2o_pct}% · ${lastSolidCalc.fermentation_phase}`,
+      lastSolidCalc,
+      e.currentTarget
+    );
+  });
+  document.getElementById('btn-save-brew')?.addEventListener('click', (e) => {
+    if (!lastBatchBrew) return;
+    saveFormulaToDB(
+      'Batch POC',
+      `${lastBatchBrew.purpose_title} (${lastBatchBrew.drum_volume_liters} L)`,
+      `Vol Efektif ${lastBatchBrew.effective_liquid_liters} L · HPP Rp ${Math.round(lastBatchBrew.estimated_cost_per_liter).toLocaleString('id-ID')}/L`,
+      lastBatchBrew,
+      e.currentTarget
+    );
+  });
+  document.getElementById('btn-save-chem-poc')?.addEventListener('click', (e) => {
+    if (!lastChemPOC) return;
+    saveFormulaToDB(
+      'POC Organo-Kimia',
+      `${lastChemPOC.recipe_title} (${lastChemPOC.drum_volume_liters} L)`,
+      `Salinitas ${lastChemPOC.salinity_grams_per_liter} g/L · HPP Rp ${Math.round(lastChemPOC.estimated_cost_per_liter).toLocaleString('id-ID')}/L`,
+      lastChemPOC,
+      e.currentTarget
+    );
+  });
+  document.getElementById('btn-save-economics')?.addEventListener('click', (e) => {
+    if (!lastEconomics) return;
+    saveFormulaToDB(
+      'Analisis HPP',
+      `HPP ${lastEconomics.fertilizer_type} (${lastEconomics.batch_volume} unit)`,
+      `HPP Rp ${Math.round(lastEconomics.unit_cost_hpp).toLocaleString('id-ID')} · Laba Rp ${Math.round(lastEconomics.net_profit).toLocaleString('id-ID')} (${lastEconomics.profit_margin_pct}%)`,
+      lastEconomics,
+      e.currentTarget
+    );
+  });
+
+  loadSavedFormulas();
+}
+
+async function saveFormulaToDB(moduleType, title, summary, resultJson, btn) {
+  const originalText = btn ? btn.textContent : 'Simpan';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+  }
+  try {
+    const res = await fetch('/api/db/formulas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        module_type: moduleType,
+        title: title,
+        summary: summary,
+        result_json: resultJson
+      })
+    });
+    if (!res.ok) {
+      const msg = await parseApiError(res, 'Gagal menyimpan ke PostgreSQL.');
+      if (btn) btn.textContent = 'Gagal';
+      console.error(msg);
+      return;
+    }
+    if (btn) btn.textContent = 'Tersimpan';
+    await loadSavedFormulas();
+  } catch (err) {
+    console.error('Save formula error:', err);
+    if (btn) btn.textContent = 'Gagal';
+  } finally {
+    setTimeout(() => {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }, 1500);
+  }
+}
+
+async function loadSavedFormulas() {
+  const listEl = document.getElementById('saved-history-list');
+  const countEl = document.getElementById('saved-history-count');
+  if (!listEl) return;
+
+  try {
+    const res = await fetch('/api/db/formulas');
+    if (!res.ok) throw new Error('Gagal memuat riwayat');
+    const data = await res.json();
+    const formulas = data.formulas || [];
+    if (countEl) countEl.textContent = `${formulas.length} tersimpan`;
+
+    if (formulas.length === 0) {
+      listEl.innerHTML = '<div class="empty-state">Belum ada formula tersimpan. Klik tombol <strong>Simpan</strong> pada hasil perhitungan untuk menyimpan ke database.</div>';
+      return;
+    }
+
+    listEl.innerHTML = '';
+    formulas.forEach(item => {
+      const dateStr = item.created_at ? new Date(item.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      const row = document.createElement('div');
+      row.className = 'recipe-card';
+      row.style.padding = '12px 14px';
+      row.style.marginBottom = '10px';
+      row.innerHTML = `
+        <div class="recipe-header" style="margin-bottom:4px;">
+          <div>
+            <span class="status-badge pass" style="margin-right:6px;">${item.module_type}</span>
+            <strong style="color:var(--text-main); font-size:0.92rem;">${item.title}</strong>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:0.78rem; color:var(--text-muted);">${dateStr}</span>
+            <button type="button" class="btn btn-secondary btn-sm btn-del-formula" data-id="${item.id}">Hapus</button>
+          </div>
+        </div>
+        <div style="font-size:0.84rem; color:var(--text-muted);">${item.summary}</div>
+      `;
+      row.querySelector('.btn-del-formula')?.addEventListener('click', () => deleteSavedFormula(item.id));
+      listEl.appendChild(row);
+    });
+  } catch (err) {
+    console.error('Failed loading saved formulas:', err);
+    listEl.innerHTML = '<div class="alert-error" role="alert">Gagal memuat riwayat formula dari PostgreSQL.</div>';
+  }
+}
+
+async function deleteSavedFormula(id) {
+  try {
+    const res = await fetch(`/api/db/formulas/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      loadSavedFormulas();
+    }
+  } catch (err) {
+    console.error('Delete formula error:', err);
+  }
 }
 
 // Utility: Debounce function for live reactive inputs

@@ -243,3 +243,14 @@ class FermentedChemicalPOCResponse(BaseModel):
     maturation_indicators: List[str]
     application_guide: Dict[str, Any]
 
+
+class ChemicalPricesUpdateRequest(BaseModel):
+    prices: Dict[str, float]
+
+
+class SavedFormulaCreateRequest(BaseModel):
+    module_type: str = Field(..., min_length=1, max_length=60)
+    title: str = Field(..., min_length=1, max_length=200)
+    summary: str = Field(..., min_length=1, max_length=500)
+    result_json: Dict[str, Any]
+
