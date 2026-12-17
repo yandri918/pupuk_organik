@@ -1599,13 +1599,54 @@ function initFermentedChemicalPOCModule() {
   document.getElementById('chem-starter-select')?.addEventListener('change', calculateFermentedChemicalPOC);
   calcBtn?.addEventListener('click', calculateFermentedChemicalPOC);
 
-  // Custom inputs listeners
-  ['chem-input-npk', 'chem-input-urea', 'chem-input-sp36', 'chem-input-kcl', 'chem-input-za', 'chem-input-mkp'].forEach(id => {
-    document.getElementById(id)?.addEventListener('input', debounce(calculateFermentedChemicalPOC, 400));
-  });
-
-  // Run initial calculation
+  loadChemicalCatalogInputs();
   calculateFermentedChemicalPOC();
+}
+
+async function loadChemicalCatalogInputs() {
+  const grid = document.getElementById('chem-custom-grid');
+  if (!grid) return;
+
+  const defaultWeights = {
+    'NPK Mutiara 16-16-16': 3.0,
+    'Urea (46-0-0)': 2.0,
+    'SP-36 (0-36-0)': 1.0,
+    'KCl / MOP (0-0-60)': 1.0
+  };
+
+  try {
+    const res = await fetch('/api/liquid/chemical-fertilizers');
+    if (!res.ok) throw new Error('Gagal memuat katalog pupuk kimia');
+    const data = await res.json();
+    const chemicals = data.chemicals || [];
+
+    if (chemicals.length === 0) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">Katalog pupuk kimia kosong.</div>';
+      return;
+    }
+
+    grid.innerHTML = '';
+    const debouncedCalc = debounce(calculateFermentedChemicalPOC, 400);
+    chemicals.forEach((chem, idx) => {
+      const wrap = document.createElement('div');
+      const defVal = defaultWeights[chem.name] ?? 0.0;
+      const npkInfo = `N:${chem.n_pct}% P:${chem.p2o5_pct}% K:${chem.k2o_pct}%` + (chem.s_pct > 0 ? ` S:${chem.s_pct}%` : '');
+      wrap.innerHTML = `
+        <label for="chem-input-${idx}" class="form-label" style="font-size:0.82rem; margin-bottom:2px;">${chem.name} (kg)</label>
+        <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:4px;">${npkInfo} · Rp ${chem.price_per_kg.toLocaleString('id-ID')}/kg</div>
+        <input type="number" id="chem-input-${idx}" class="form-input chem-custom-input"
+          data-chem-name="${chem.name}" value="${defVal.toFixed(1)}" min="0" step="0.5">
+      `;
+      grid.appendChild(wrap);
+    });
+
+    grid.querySelectorAll('.chem-custom-input').forEach(inp => {
+      inp.addEventListener('input', debouncedCalc);
+    });
+  } catch (err) {
+    console.error('Failed loading chemical catalog:', err);
+    grid.innerHTML = '<div class="alert-error" role="alert" style="grid-column: 1 / -1;">Gagal memuat katalog pupuk kimia dari server.</div>';
+  }
 }
 
 async function calculateFermentedChemicalPOC() {
@@ -1615,14 +1656,12 @@ async function calculateFermentedChemicalPOC() {
 
   let customChemicals = null;
   if (preset === 'custom') {
-    customChemicals = [
-      { name: 'NPK Mutiara 16-16-16', weight_kg: parseFloat(document.getElementById('chem-input-npk')?.value || '0') },
-      { name: 'Urea (46-0-0)', weight_kg: parseFloat(document.getElementById('chem-input-urea')?.value || '0') },
-      { name: 'SP-36 (0-36-0)', weight_kg: parseFloat(document.getElementById('chem-input-sp36')?.value || '0') },
-      { name: 'KCl / MOP (0-0-60)', weight_kg: parseFloat(document.getElementById('chem-input-kcl')?.value || '0') },
-      { name: 'ZA (21-0-0 + 24S)', weight_kg: parseFloat(document.getElementById('chem-input-za')?.value || '0') },
-      { name: 'MKP (0-52-34)', weight_kg: parseFloat(document.getElementById('chem-input-mkp')?.value || '0') }
-    ].filter(item => item.weight_kg > 0);
+    customChemicals = Array.from(document.querySelectorAll('.chem-custom-input'))
+      .map(inp => ({
+        name: inp.getAttribute('data-chem-name'),
+        weight_kg: parseFloat(inp.value || '0')
+      }))
+      .filter(item => item.name && item.weight_kg > 0);
 
     if (customChemicals.length === 0) {
       setBoxError('chem-error-box', 'Masukkan minimal 1 pupuk kimia dengan berat lebih dari 0 kg untuk mode kustom.');
