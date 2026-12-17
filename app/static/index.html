@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="/static/css/style.css?v=2">
+  <link rel="stylesheet" href="/static/css/style.css?v=3">
 </head>
 
 <body>
@@ -123,7 +123,10 @@
             <div aria-live="polite">
               <div class="card-header">
                 <h2 class="card-title">Evaluasi Kualitas &amp; Profil Hara</h2>
-                <span class="card-badge" id="solid-suitability-badge">Hasil Terkini</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="card-badge" id="solid-suitability-badge">Hasil Terkini</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-print-solid-calc">Cetak / PDF</button>
+                </div>
               </div>
 
               <div id="solid-calc-error" class="alert-error" role="alert" style="display:none; margin-bottom:14px;"></div>
@@ -415,7 +418,10 @@
             <div aria-live="polite">
               <div class="card-header">
                 <h2 class="card-title">Rincian Komposisi &amp; Standar Batch</h2>
-                <span class="card-badge" id="brew-badge-purpose">Formula Siap Seduh</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="card-badge" id="brew-badge-purpose">Formula Siap Seduh</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-print-brew">Cetak / PDF</button>
+                </div>
               </div>
 
               <div id="brew-error-box" class="alert-error" role="alert" style="display:none; margin-bottom:14px;"></div>
@@ -591,7 +597,10 @@
             <div aria-live="polite">
               <div class="card-header">
                 <h2 class="card-title">Rekomendasi Jadwal &amp; Dosis</h2>
-                <span class="card-badge" id="schedule-output-badge">Hasil Analisis</span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="card-badge" id="schedule-output-badge">Hasil Analisis</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-print-schedule">Cetak / PDF</button>
+                </div>
               </div>
 
               <div id="schedule-error-box" class="alert-error" role="alert" style="display:none; margin-bottom:14px;"></div>
@@ -943,7 +952,10 @@
               <div id="chem-poc-results" style="display:none;">
                 <div class="card-header" style="margin-bottom:12px;">
                   <h3 class="card-title" id="chem-res-title">POC Bio-NPK Mutiara</h3>
-                  <span class="card-badge" id="chem-res-badge">100 L Drum</span>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="card-badge" id="chem-res-badge">100 L Drum</span>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-print-chem-poc">Cetak / PDF</button>
+                  </div>
                 </div>
 
                 <div id="chem-osmotic-banner"
@@ -1107,6 +1119,10 @@
 
           <div aria-live="polite">
             <div id="eco-results-box" style="display:none;">
+              <div class="card-header" style="margin-bottom:14px;">
+                <h3 class="card-title">Ringkasan Kelayakan Finansial</h3>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-print-economics">Cetak / PDF</button>
+              </div>
               <div class="grid-2" style="margin-bottom:16px;">
                 <div class="metric-box metric-primary">
                   <div class="metric-label">HPP Satuan (Unit Cost)</div>
@@ -1148,12 +1164,14 @@
     </section>
   </main>
 
+  <div id="print-report-root" aria-hidden="true"></div>
+
   <footer class="app-footer">
     <p>&copy; 2026 <strong>AgriSensa BioFertilizer Studio</strong> &middot; Acuan SNI 19-7030-2004 &amp; Permentan
       261/2019</p>
   </footer>
 
-  <script defer src="/static/js/app.js?v=2"></script>
+  <script defer src="/static/js/app.js?v=3"></script>
 </body>
 
 </html>

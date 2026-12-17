@@ -7,6 +7,16 @@ let economicsChart = null;
 let liquidModuleInitialized = false;
 let solidCalcController = null;
 
+// Latest calculated states for Print/PDF export
+let lastSolidCalc = null;
+let lastSolidOpt = null;
+let lastBatchBrew = null;
+let lastFieldSchedule = null;
+let lastTankDose = null;
+let lastLiquidSNI = null;
+let lastChemPOC = null;
+let lastEconomics = null;
+
 // Initialize on DOM Loaded
 document.addEventListener('DOMContentLoaded', () => {
   checkServerHealth();
@@ -14,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSolidMaterials();
   initSolidPresets();
   initEconomicsModule();
+  initPrintButtons();
 });
 
 async function checkServerHealth() {
@@ -271,6 +282,7 @@ async function calculateSolidFormula() {
 }
 
 function renderSolidCalculation(data) {
+ lastSolidCalc = data;
  // 1. Metric Cards
  document.getElementById('solid-weight-metric').textContent = `${data.total_wet_weight_kg.toLocaleString()} kg`;
     const weightSub = document.getElementById('solid-weight-sub');
@@ -482,6 +494,7 @@ async function runSolidOptimizer() {
 }
 
 function renderOptimizationResult(data) {
+ lastSolidOpt = data;
  const resBox = document.getElementById('opt-results-box');
  const placeholder = document.getElementById('opt-placeholder');
  if (!resBox) return;
@@ -515,14 +528,20 @@ function renderOptimizationResult(data) {
  </tbody>
  </table>
  </div>
+ <div style="display:flex; gap:8px; flex-wrap:wrap;">
  <button type="button" class="btn btn-secondary btn-sm" id="btn-apply-opt-formula">
  Terapkan Takaran Ini ke Formulator Utama
  </button>
+ <button type="button" class="btn btn-secondary btn-sm" id="btn-print-solid-opt">
+ Cetak / PDF
+ </button>
+ </div>
  `;
 
  document.getElementById('btn-apply-opt-formula')?.addEventListener('click', () => {
   applyOptimizedToInputs(data.materials);
  });
+ document.getElementById('btn-print-solid-opt')?.addEventListener('click', printSolidOptReport);
 }
 
 function applyOptimizedToInputs(materials) {
@@ -683,6 +702,7 @@ async function calculatePOCBatchBrew() {
 }
 
 function renderPOCBatchBrewResult(data) {
+  lastBatchBrew = data;
   const placeholder = document.getElementById('brew-placeholder');
   const resultsBox = document.getElementById('brew-results-box');
   const badgePurpose = document.getElementById('brew-badge-purpose');
@@ -849,6 +869,7 @@ async function calculateFieldSchedule() {
 }
 
 function renderFieldScheduleResult(data) {
+  lastFieldSchedule = data;
   const placeholder = document.getElementById('schedule-placeholder');
   const resultsBox = document.getElementById('field-schedule-results');
   const badge = document.getElementById('schedule-output-badge');
@@ -1303,6 +1324,7 @@ async function calculateLiquidDose() {
 }
 
 function renderDoseResult(data) {
+  lastTankDose = data;
   const resBox = document.getElementById('dose-result-box');
   const placeholder = document.getElementById('schedule-placeholder');
   if (!resBox) return;
@@ -1393,6 +1415,7 @@ async function checkLiquidSNI() {
 }
 
 function renderLiquidSNIResult(data) {
+  lastLiquidSNI = data;
   const resBox = document.getElementById('liquid-sni-result-box');
   const placeholder = document.getElementById('liquid-sni-placeholder');
   if (!resBox) return;
@@ -1427,11 +1450,13 @@ function renderLiquidSNIResult(data) {
         </tbody>
       </table>
     </div>
-    <div class="surface-subtle" style="font-size:0.86rem; color:var(--text-main);">
+    <div class="surface-subtle" style="font-size:0.86rem; color:var(--text-main); margin-bottom:12px;">
       <strong style="color:var(--primary-dark);">Catatan &amp; Saran Perbaikan Formula:</strong><br>
       ${data.improvement_advice.map(a => `• ${a}`).join('<br>')}
     </div>
+    <button type="button" class="btn btn-secondary btn-sm" id="btn-print-liquid-sni">Cetak / PDF Hasil Uji Lab</button>
   `;
+  document.getElementById('btn-print-liquid-sni')?.addEventListener('click', printLiquidSNIReport);
 }
 
 
@@ -1505,6 +1530,7 @@ async function calculateEconomics() {
 }
 
 function renderEconomicsResult(data) {
+  lastEconomics = data;
   const resBox = document.getElementById('eco-results-box');
   const placeholder = document.getElementById('eco-placeholder');
   if (!resBox) return;
@@ -1807,6 +1833,7 @@ async function calculateFermentedChemicalPOC() {
 }
 
 function renderFermentedChemicalPOCResult(data) {
+  lastChemPOC = data;
   const placeholder = document.getElementById('chem-poc-placeholder');
   const results = document.getElementById('chem-poc-results');
   if (placeholder) placeholder.style.display = 'none';
@@ -1895,6 +1922,306 @@ function renderFermentedChemicalPOCResult(data) {
   if (doseKocor) doseKocor.textContent = data.application_guide.root_drench.dose;
   const doseSemprot = document.getElementById('chem-dose-semprot');
   if (doseSemprot) doseSemprot.textContent = data.application_guide.foliar_spray.dose;
+}
+
+// Print / PDF Export Engine
+function initPrintButtons() {
+  document.getElementById('btn-print-solid-calc')?.addEventListener('click', printSolidCalcReport);
+  document.getElementById('btn-print-brew')?.addEventListener('click', printBatchBrewReport);
+  document.getElementById('btn-print-schedule')?.addEventListener('click', printScheduleReport);
+  document.getElementById('btn-print-chem-poc')?.addEventListener('click', printChemPOCReport);
+  document.getElementById('btn-print-economics')?.addEventListener('click', printEconomicsReport);
+}
+
+function openPrintReport(title, subtitle, bodyHtml) {
+  const root = document.getElementById('print-report-root');
+  if (!root) return;
+
+  const now = new Date().toLocaleString('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short'
+  });
+
+  root.innerHTML = `
+    <div class="print-header">
+      <div>
+        <div class="print-brand">AgriSensa BioFertilizer Studio</div>
+        <div class="print-subtitle">${title} · ${subtitle}</div>
+      </div>
+      <div class="print-meta">
+        <div>Dicetak: ${now}</div>
+        <div>SNI 19-7030-2004 &amp; Permentan 261/2019</div>
+      </div>
+    </div>
+    ${bodyHtml}
+    <div class="print-footer">
+      <span>AgriSensa BioFertilizer Studio</span>
+      <span>pupuk-organik-production.up.railway.app</span>
+    </div>
+  `;
+
+  window.print();
+}
+
+function printSolidCalcReport() {
+  if (!lastSolidCalc) return;
+  const d = lastSolidCalc;
+  const rows = (d.materials_breakdown || []).map(m => `
+    <tr>
+      <td>${m.name}</td>
+      <td>${m.weight_wet_kg} kg</td>
+      <td>${m.weight_dry_kg} kg</td>
+      <td>${m.moisture_pct}%</td>
+      <td>${m.c_n_ratio}:1</td>
+    </tr>
+  `).join('');
+  const sniRows = (d.sni_evaluation || []).map(s => `
+    <tr>
+      <td>${s.parameter}</td>
+      <td>${s.measured_value} ${s.unit}</td>
+      <td>${s.standard_range} ${s.unit}</td>
+      <td>${s.status}</td>
+    </tr>
+  `).join('');
+
+  openPrintReport('Laporan Formulasi Pupuk Organik Padat', d.fermentation_phase, `
+    <div class="print-kpi-grid">
+      <div class="print-kpi-box"><div class="print-kpi-label">Total Berat Basah</div><div class="print-kpi-value">${d.total_wet_weight_kg} kg</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Berat Kering (DW)</div><div class="print-kpi-value">${d.total_dry_weight_kg} kg</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Profil N-P-K</div><div class="print-kpi-value">${d.dry_basis_n_pct}% - ${d.dry_basis_p2o5_pct}% - ${d.dry_basis_k2o_pct}%</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Rasio C/N</div><div class="print-kpi-value">${d.estimated_current_c_n_ratio}:1</div></div>
+    </div>
+    <div class="print-callout"><strong>Karakter Pupuk:</strong> ${d.suitability}</div>
+    <div class="print-section">
+      <h2>Komposisi Bahan Baku</h2>
+      <table class="print-table">
+        <thead><tr><th>Bahan Baku</th><th>Berat Basah</th><th>Berat Kering</th><th>Kadar Air</th><th>C/N</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>Validasi Standar Mutu Kompos (SNI 19-7030-2004)</h2>
+      <table class="print-table">
+        <thead><tr><th>Parameter</th><th>Hasil Hitung</th><th>Baku Mutu SNI</th><th>Status</th></tr></thead>
+        <tbody>${sniRows}</tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>Rekomendasi Teknis</h2>
+      <ul class="print-list">${(d.recommendations || []).map(r => `<li>${r}</li>`).join('')}</ul>
+    </div>
+  `);
+}
+
+function printSolidOptReport() {
+  if (!lastSolidOpt) return;
+  const d = lastSolidOpt;
+  const rows = (d.materials || []).map(m => `
+    <tr><td>${m.name}</td><td><strong>${m.recommended_wet_kg} kg</strong></td><td>${m.percentage}%</td><td>${m.role}</td></tr>
+  `).join('');
+
+  openPrintReport('Laporan Optimasi Takaran Bahan (SPG)', d.feasibility_status, `
+    <div class="print-kpi-grid">
+      <div class="print-kpi-box"><div class="print-kpi-label">Target Berat</div><div class="print-kpi-value">${d.target_total_weight_kg} kg</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Target C/N</div><div class="print-kpi-value">${d.target_c_n_ratio}:1</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">C/N Tercapai</div><div class="print-kpi-value">${d.estimated_achieved_c_n}:1</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Estimasi NPK</div><div class="print-kpi-value" style="font-size:9.5pt;">${d.estimated_npk}</div></div>
+    </div>
+    <div class="print-section">
+      <h2>Takaran Optimal Bahan Baku</h2>
+      <table class="print-table">
+        <thead><tr><th>Bahan Baku</th><th>Takaran Optimal</th><th>Proporsi</th><th>Peran Agroteknis</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>Catatan Optimasi</h2>
+      <ul class="print-list">${(d.notes || []).map(n => `<li>${n}</li>`).join('')}</ul>
+    </div>
+  `);
+}
+
+function printBatchBrewReport() {
+  if (!lastBatchBrew) return;
+  const d = lastBatchBrew;
+  const rows = (d.ingredients || []).map(i => `
+    <tr><td>${i.name}</td><td><strong>${i.amount} ${i.unit}</strong></td><td>${i.category}</td><td>${i.role}</td><td>Rp ${i.cost_est.toLocaleString('id-ID')}</td></tr>
+  `).join('');
+
+  openPrintReport('Resep Batch Pupuk Organik Cair (POC)', `${d.purpose_title} (${d.drum_volume_liters} L)`, `
+    <div class="print-kpi-grid">
+      <div class="print-kpi-box"><div class="print-kpi-label">Volume Efektif</div><div class="print-kpi-value">${d.effective_liquid_liters} L</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Headspace (15%)</div><div class="print-kpi-value">${d.headspace_liters} L</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Estimasi NPK</div><div class="print-kpi-value" style="font-size:10pt;">${d.estimated_npk}</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">HPP / Liter</div><div class="print-kpi-value">Rp ${Math.round(d.estimated_cost_per_liter).toLocaleString('id-ID')}</div></div>
+    </div>
+    <div class="print-callout"><strong>Protokol Degassing:</strong> ${d.degassing_protocol}</div>
+    <div class="print-section">
+      <h2>Takaran Bahan Baku</h2>
+      <table class="print-table">
+        <thead><tr><th>Bahan</th><th>Takaran</th><th>Kategori</th><th>Fungsi</th><th>Est. Biaya</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>Prosedur Pembuatan &amp; Fermentasi</h2>
+      <ol class="print-list">${(d.preparation_steps || []).map(s => `<li>${s}</li>`).join('')}</ol>
+    </div>
+    <div class="print-section">
+      <h2>Tanda POC Matang Siap Panen</h2>
+      <ul class="print-list">${(d.maturation_indicators || []).map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>
+  `);
+}
+
+function printScheduleReport() {
+  const tankVisible = document.getElementById('dose-result-box')?.style.display === 'block';
+  if (tankVisible && lastTankDose) {
+    const d = lastTankDose;
+    openPrintReport('Panduan Dosis Tangki Semprot POC', `${d.poc_type} · ${d.crop_category}`, `
+      <div class="print-kpi-grid">
+        <div class="print-kpi-box"><div class="print-kpi-label">Kebutuhan POC</div><div class="print-kpi-value">${d.recommended_poc_cc} cc/ml</div></div>
+        <div class="print-kpi-box"><div class="print-kpi-label">Volume Air</div><div class="print-kpi-value">${d.water_volume_liters} L</div></div>
+        <div class="print-kpi-box"><div class="print-kpi-label">Pengenceran</div><div class="print-kpi-value">${d.dilution_ratio}</div></div>
+        <div class="print-kpi-box"><div class="print-kpi-label">Metode</div><div class="print-kpi-value" style="font-size:9.5pt;">${d.application_method}</div></div>
+      </div>
+      <div class="print-callout"><strong>Frekuensi Aplikasi:</strong> ${d.application_frequency}</div>
+      <div class="print-section">
+        <h2>Petunjuk Teknis</h2>
+        <ul class="print-list">${(d.special_tips || []).map(t => `<li>${t}</li>`).join('')}</ul>
+      </div>
+    `);
+    return;
+  }
+
+  if (!lastFieldSchedule) return;
+  const d = lastFieldSchedule;
+  const rows = (d.stages || []).map(st => `
+    <tr>
+      <td><strong>${st.stage_name}</strong><br><small>${st.timing}</small></td>
+      <td>${st.target_focus}</td>
+      <td>${st.dose_per_tank}</td>
+      <td>${st.method}</td>
+      <td>${st.poc_volume_est} L POC / ${st.water_volume_est} L Air</td>
+    </tr>
+  `).join('');
+
+  openPrintReport('Kalender Aplikasi POC Lapangan (HST)', `${d.crop_name} (${d.land_area_desc})`, `
+    <div class="print-kpi-grid">
+      <div class="print-kpi-box"><div class="print-kpi-label">Luas Lahan</div><div class="print-kpi-value" style="font-size:10pt;">${d.land_area_desc}</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Total POC Semusim</div><div class="print-kpi-value">${d.total_seasonal_poc_liters} L</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Air Pelarut Total</div><div class="print-kpi-value">${d.total_seasonal_water_liters} L</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Putaran Semprot</div><div class="print-kpi-value">${d.total_spraying_rounds} Fase</div></div>
+    </div>
+    <div class="print-callout"><strong>Efisiensi Pupuk:</strong> ${d.economic_savings_est}</div>
+    <div class="print-section">
+      <h2>Jadwal Aplikasi per Fase (HST)</h2>
+      <table class="print-table">
+        <thead><tr><th>Fase / Waktu</th><th>Target Fokus</th><th>Dosis / Tangki</th><th>Metode</th><th>Kebutuhan</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>Aturan Aplikasi Lapangan</h2>
+      <ul class="print-list">${(d.application_rules || []).map(r => `<li>${r}</li>`).join('')}</ul>
+    </div>
+  `);
+}
+
+function printLiquidSNIReport() {
+  if (!lastLiquidSNI) return;
+  const d = lastLiquidSNI;
+  const rows = (d.details || []).map(item => `
+    <tr><td>${item.parameter}</td><td>${item.measured_value} ${item.unit}</td><td>${item.standard_range} ${item.unit}</td><td>${item.status}</td></tr>
+  `).join('');
+
+  openPrintReport('Laporan Uji Mutu POC (Permentan 261/2019)', d.overall_status, `
+    <div class="print-callout"><strong>Status Keseluruhan:</strong> ${d.overall_status}</div>
+    <div class="print-section">
+      <h2>Rincian Parameter Uji Laboratorium</h2>
+      <table class="print-table">
+        <thead><tr><th>Parameter</th><th>Hasil Uji</th><th>Baku Mutu</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>Catatan &amp; Saran Perbaikan</h2>
+      <ul class="print-list">${(d.improvement_advice || []).map(a => `<li>${a}</li>`).join('')}</ul>
+    </div>
+  `);
+}
+
+function printChemPOCReport() {
+  if (!lastChemPOC) return;
+  const d = lastChemPOC;
+  const chemRows = (d.chemical_ingredients || []).map(c => `
+    <tr><td>${c.name} (Pupuk Kimia)</td><td><strong>${c.weight_kg} kg</strong></td><td>N:${c.n_pct}% P:${c.p2o5_pct}% K:${c.k2o_pct}%</td><td>Rp ${c.cost.toLocaleString('id-ID')}</td></tr>
+  `).join('');
+  const bioRows = (d.biological_ingredients || []).map(b => `
+    <tr><td>${b.name}</td><td><strong>${b.amount} ${b.unit}</strong></td><td>${b.role}</td><td>${b.cost > 0 ? 'Rp ' + b.cost.toLocaleString('id-ID') : 'Gratis'}</td></tr>
+  `).join('');
+
+  openPrintReport('Resep POC Kimia Difermentasi (Organo-Kimia)', `${d.recipe_title} (${d.drum_volume_liters} L)`, `
+    <div class="print-kpi-grid">
+      <div class="print-kpi-box"><div class="print-kpi-label">Volume Efektif</div><div class="print-kpi-value">${d.effective_liquid_liters} L</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Salinitas</div><div class="print-kpi-value">${d.salinity_grams_per_liter} g/L</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">NPK Terlarut</div><div class="print-kpi-value" style="font-size:10pt;">${d.dissolved_nutrients.n_pct}-${d.dissolved_nutrients.p2o5_pct}-${d.dissolved_nutrients.k2o_pct}%</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">HPP / Liter</div><div class="print-kpi-value">Rp ${Math.round(d.estimated_cost_per_liter).toLocaleString('id-ID')}</div></div>
+    </div>
+    <div class="print-callout"><strong>Status Salinitas:</strong> ${d.osmotic_safety_status}</div>
+    <div class="print-section">
+      <h2>Komposisi Pupuk Kimia &amp; Biologis (Total Biaya: Rp ${Math.round(d.estimated_total_cost).toLocaleString('id-ID')})</h2>
+      <table class="print-table">
+        <thead><tr><th>Bahan Formulasi</th><th>Takaran</th><th>Peran / Kandungan</th><th>Estimasi Biaya</th></tr></thead>
+        <tbody>${chemRows}${bioRows}</tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>SOP Fermentasi &amp; Degassing</h2>
+      <ol class="print-list">${(d.fermentation_protocol || []).map(s => `<li>${s}</li>`).join('')}</ol>
+    </div>
+    <div class="print-section">
+      <h2>Dosis Aplikasi Lapangan</h2>
+      <ul class="print-list">
+        <li><strong>Kocor Akar:</strong> ${d.application_guide.root_drench.dose}</li>
+        <li><strong>Semprot Daun:</strong> ${d.application_guide.foliar_spray.dose}</li>
+      </ul>
+    </div>
+  `);
+}
+
+function printEconomicsReport() {
+  if (!lastEconomics) return;
+  const d = lastEconomics;
+  const unitName = d.fertilizer_type.includes('Padat') ? 'kg' : 'Liter/Botol';
+  const bepText = d.break_even_units < 0 ? 'Tidak Tercapai' : `${d.break_even_units.toLocaleString('id-ID')} ${unitName}`;
+
+  openPrintReport('Laporan Analisis Bisnis & HPP Produksi', `${d.fertilizer_type} · ${d.feasibility_status}`, `
+    <div class="print-kpi-grid">
+      <div class="print-kpi-box"><div class="print-kpi-label">HPP Satuan</div><div class="print-kpi-value">Rp ${Math.round(d.unit_cost_hpp).toLocaleString('id-ID')}</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Harga Jual</div><div class="print-kpi-value">Rp ${Math.round(d.target_selling_price).toLocaleString('id-ID')}</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">Laba Bersih / Batch</div><div class="print-kpi-value">Rp ${Math.round(d.net_profit).toLocaleString('id-ID')}</div></div>
+      <div class="print-kpi-box"><div class="print-kpi-label">BEP</div><div class="print-kpi-value" style="font-size:10pt;">${bepText}</div></div>
+    </div>
+    <div class="print-section">
+      <h2>Rincian Struktur Biaya &amp; Pendapatan (${d.batch_volume.toLocaleString('id-ID')} ${unitName})</h2>
+      <table class="print-table">
+        <thead><tr><th>Komponen</th><th>Nilai (Rp)</th></tr></thead>
+        <tbody>
+          <tr><td>Biaya Variabel Operasional (OPEX)</td><td>Rp ${Math.round(d.variable_opex).toLocaleString('id-ID')}</td></tr>
+          <tr><td>Biaya Tetap per Batch (Tenaga Kerja + Overhead)</td><td>Rp ${Math.round(d.fixed_batch_cost).toLocaleString('id-ID')}</td></tr>
+          <tr><td>Penyusutan CAPEX per Batch</td><td>Rp ${Math.round(d.batch_depreciation).toLocaleString('id-ID')}</td></tr>
+          <tr><td><strong>Total Biaya Produksi (COGS)</strong></td><td><strong>Rp ${Math.round(d.total_production_cost).toLocaleString('id-ID')}</strong></td></tr>
+          <tr><td>Total Pendapatan Kotor</td><td>Rp ${Math.round(d.total_revenue).toLocaleString('id-ID')}</td></tr>
+          <tr><td><strong>Laba Bersih (Margin ${d.profit_margin_pct}% | ROI ${d.roi_pct}%)</strong></td><td><strong>Rp ${Math.round(d.net_profit).toLocaleString('id-ID')}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="print-section">
+      <h2>Kesimpulan Finansial</h2>
+      <ul class="print-list">${(d.insights || []).map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>
+  `);
 }
 
 // Utility: Debounce function for live reactive inputs
