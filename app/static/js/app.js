@@ -17,9 +17,15 @@ let lastLiquidSNI = null;
 let lastChemPOC = null;
 let lastEconomics = null;
 
+// Firebase Auth state
+let firebaseAuthInstance = null;
+let firebaseEnabled = false;
+let currentFirebaseUser = null;
+
 // Initialize on DOM Loaded
 document.addEventListener('DOMContentLoaded', () => {
   checkServerHealth();
+  initFirebaseAuth();
   initNavigation();
   initSolidMaterials();
   initSolidPresets();
@@ -27,6 +33,109 @@ document.addEventListener('DOMContentLoaded', () => {
   initPrintButtons();
   initDatabaseHistoryModule();
 });
+
+async function getAuthHeaders() {
+  if (!currentFirebaseUser) return {};
+  try {
+    const token = await currentFirebaseUser.getIdToken();
+    return { 'Authorization': `Bearer ${token}` };
+  } catch {
+    return {};
+  }
+}
+
+async function initFirebaseAuth() {
+  const loginBtn = document.getElementById('btn-google-login');
+  const logoutBtn = document.getElementById('btn-google-logout');
+  const userPill = document.getElementById('auth-user-pill');
+  const userName = document.getElementById('auth-user-name');
+
+  loginBtn?.addEventListener('click', signInWithGoogle);
+  logoutBtn?.addEventListener('click', async () => {
+    if (firebaseAuthInstance) {
+      await firebaseAuthInstance.signOut();
+    }
+  });
+
+  try {
+    const res = await fetch('/api/auth/config');
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (!cfg.enabled || typeof firebase === 'undefined') {
+      firebaseEnabled = false;
+      loadSavedFormulas();
+      return;
+    }
+
+    firebaseEnabled = true;
+    if (!firebase.apps.length) {
+      firebase.initializeApp({
+        apiKey: cfg.apiKey,
+        authDomain: cfg.authDomain,
+        projectId: cfg.projectId,
+        appId: cfg.appId
+      });
+    }
+    firebaseAuthInstance = firebase.auth();
+
+    firebaseAuthInstance.onAuthStateChanged(async (user) => {
+      currentFirebaseUser = user || null;
+      if (user) {
+        if (loginBtn) loginBtn.style.display = 'none';
+        if (userPill) userPill.style.display = 'inline-flex';
+        if (userName) userName.textContent = user.displayName || user.email || 'Pengguna';
+        await syncUserPricesFromDB();
+        await loadSavedFormulas();
+      } else {
+        if (loginBtn) loginBtn.style.display = 'inline-flex';
+        if (userPill) userPill.style.display = 'none';
+        if (userName) userName.textContent = '';
+        await loadSavedFormulas();
+      }
+    });
+  } catch (err) {
+    console.error('Firebase init error:', err);
+  }
+}
+
+async function signInWithGoogle() {
+  if (!firebaseAuthInstance || typeof firebase === 'undefined') return null;
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const result = await firebaseAuthInstance.signInWithPopup(provider);
+    return result.user;
+  } catch (err) {
+    console.error('Google Sign-In error:', err);
+    return null;
+  }
+}
+
+async function syncUserPricesFromDB() {
+  if (!currentFirebaseUser) return;
+  try {
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch('/api/db/prices', { headers: authHeaders });
+    if (!res.ok) return;
+    const data = await res.json();
+    const dbPrices = data.prices || {};
+    if (Object.keys(dbPrices).length === 0) return;
+
+    saveChemPrices(dbPrices);
+    document.querySelectorAll('.chem-price-input').forEach(inp => {
+      const name = inp.getAttribute('data-chem-name');
+      if (name && dbPrices[name] !== undefined) {
+        inp.value = dbPrices[name];
+        const meta = document.querySelector(`.chem-price-meta[data-chem-name="${CSS.escape(name)}"]`);
+        if (meta) meta.textContent = `Rp ${Number(dbPrices[name]).toLocaleString('id-ID')}/kg`;
+      }
+    });
+    if (liquidModuleInitialized) {
+      calculateFermentedChemicalPOC();
+    }
+  } catch {
+    // ignore sync errors
+  }
+}
 
 async function checkServerHealth() {
   const badge = document.getElementById('server-status-badge');
@@ -1679,9 +1788,10 @@ async function loadChemicalCatalogInputs() {
   };
 
   try {
+    const authHeaders = await getAuthHeaders();
     const [res, dbPricesRes] = await Promise.all([
       fetch('/api/liquid/chemical-fertilizers'),
-      fetch('/api/db/prices').catch(() => null)
+      currentFirebaseUser ? fetch('/api/db/prices', { headers: authHeaders }).catch(() => null) : Promise.resolve(null)
     ]);
     if (!res.ok) throw new Error('Gagal memuat katalog pupuk kimia');
     const data = await res.json();
@@ -1705,10 +1815,12 @@ async function loadChemicalCatalogInputs() {
     const debouncedSyncPrices = debounce(async () => {
       const currentPrices = getCurrentCustomPrices();
       saveChemPrices(currentPrices);
+      if (!currentFirebaseUser) return;
       try {
+        const headers = await getAuthHeaders();
         await fetch('/api/db/prices', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...headers },
           body: JSON.stringify({ prices: currentPrices })
         });
       } catch {
@@ -1769,7 +1881,12 @@ async function loadChemicalCatalogInputs() {
 
     resetBtn?.addEventListener('click', async () => {
       try { localStorage.removeItem(CHEM_PRICES_STORAGE_KEY); } catch {}
-      try { await fetch('/api/db/prices', { method: 'DELETE' }); } catch {}
+      if (currentFirebaseUser) {
+        try {
+          const headers = await getAuthHeaders();
+          await fetch('/api/db/prices', { method: 'DELETE', headers });
+        } catch {}
+      }
       document.querySelectorAll('.chem-price-input').forEach(inp => {
         const defPrice = parseFloat(inp.getAttribute('data-default-price') || '0');
         const name = inp.getAttribute('data-chem-name');
@@ -2297,15 +2414,27 @@ function initDatabaseHistoryModule() {
 }
 
 async function saveFormulaToDB(moduleType, title, summary, resultJson, btn) {
+  if (!currentFirebaseUser) {
+    if (firebaseEnabled) {
+      const user = await signInWithGoogle();
+      if (!user) return;
+    } else {
+      const panel = document.getElementById('saved-history-panel');
+      if (panel) panel.open = true;
+      return;
+    }
+  }
+
   const originalText = btn ? btn.textContent : 'Simpan';
   if (btn) {
     btn.disabled = true;
     btn.textContent = 'Menyimpan...';
   }
   try {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch('/api/db/formulas', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({
         module_type: moduleType,
         title: title,
@@ -2339,15 +2468,34 @@ async function loadSavedFormulas() {
   const countEl = document.getElementById('saved-history-count');
   if (!listEl) return;
 
+  if (!firebaseEnabled) {
+    if (countEl) countEl.textContent = 'Menunggu Firebase';
+    listEl.innerHTML = '<div class="empty-state">Firebase Auth belum dikonfigurasi di server Railway. Tambahkan variabel <code>FIREBASE_API_KEY</code>, <code>FIREBASE_AUTH_DOMAIN</code>, dan <code>FIREBASE_PROJECT_ID</code> agar login Google &amp; penyimpanan per akun aktif.</div>';
+    return;
+  }
+
+  if (!currentFirebaseUser) {
+    if (countEl) countEl.textContent = 'Perlu Login';
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <p style="margin-bottom:10px;">Masuk dengan akun Google untuk menyimpan formula dan menyinkronkan harga pupuk pribadi Anda ke PostgreSQL.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-history-google-login">Masuk dengan Google</button>
+      </div>
+    `;
+    document.getElementById('btn-history-google-login')?.addEventListener('click', signInWithGoogle);
+    return;
+  }
+
   try {
-    const res = await fetch('/api/db/formulas');
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch('/api/db/formulas', { headers: authHeaders });
     if (!res.ok) throw new Error('Gagal memuat riwayat');
     const data = await res.json();
     const formulas = data.formulas || [];
     if (countEl) countEl.textContent = `${formulas.length} tersimpan`;
 
     if (formulas.length === 0) {
-      listEl.innerHTML = '<div class="empty-state">Belum ada formula tersimpan. Klik tombol <strong>Simpan</strong> pada hasil perhitungan untuk menyimpan ke database.</div>';
+      listEl.innerHTML = '<div class="empty-state">Belum ada formula tersimpan di akun Anda. Klik tombol <strong>Simpan</strong> pada hasil perhitungan untuk menyimpan ke database.</div>';
       return;
     }
 
@@ -2381,8 +2529,10 @@ async function loadSavedFormulas() {
 }
 
 async function deleteSavedFormula(id) {
+  if (!currentFirebaseUser) return;
   try {
-    const res = await fetch(`/api/db/formulas/${id}`, { method: 'DELETE' });
+    const authHeaders = await getAuthHeaders();
+    const res = await fetch(`/api/db/formulas/${id}`, { method: 'DELETE', headers: authHeaders });
     if (res.ok) {
       loadSavedFormulas();
     }

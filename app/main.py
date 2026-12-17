@@ -1,13 +1,18 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from typing import Any, List
+from typing import Any, Dict, List
 
 from app.core.config import settings
+from app.core.auth import (
+    is_firebase_configured,
+    get_firebase_web_config,
+    require_firebase_user,
+)
 from app.core.database import (
     init_db,
     check_db_health,
@@ -122,8 +127,14 @@ async def health_check():
         "app": settings.PROJECT_NAME,
         "version": settings.PROJECT_VERSION,
         "database": check_db_health(),
-        "features": ["pupuk_padat", "pupuk_cair", "ai_optimizer", "economics", "postgres_storage"]
+        "auth": "firebase" if is_firebase_configured() else "not_configured",
+        "features": ["pupuk_padat", "pupuk_cair", "ai_optimizer", "economics", "postgres_storage", "firebase_auth"]
     }
+
+
+@app.get("/api/auth/config")
+async def auth_config_endpoint():
+    return get_firebase_web_config()
 
 
 @app.get("/api/solid/materials")
@@ -227,37 +238,47 @@ async def calculate_economics_endpoint(req: EconomicsRequest):
 
 
 @app.get("/api/db/prices")
-async def get_db_prices_endpoint():
-    return {"prices": get_saved_prices(), "database": check_db_health()}
+async def get_db_prices_endpoint(user: Dict[str, Any] = Depends(require_firebase_user)):
+    return {"prices": get_saved_prices(user["uid"]), "database": check_db_health()}
 
 
 @app.put("/api/db/prices")
-async def update_db_prices_endpoint(req: ChemicalPricesUpdateRequest):
+async def update_db_prices_endpoint(
+    req: ChemicalPricesUpdateRequest,
+    user: Dict[str, Any] = Depends(require_firebase_user),
+):
     try:
-        saved = upsert_saved_prices(req.prices)
+        saved = upsert_saved_prices(user["uid"], req.prices)
         return {"prices": saved}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.delete("/api/db/prices")
-async def reset_db_prices_endpoint():
+async def reset_db_prices_endpoint(user: Dict[str, Any] = Depends(require_firebase_user)):
     try:
-        clear_saved_prices()
+        clear_saved_prices(user["uid"])
         return {"status": "cleared"}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/db/formulas")
-async def list_db_formulas_endpoint(limit: int = 30):
-    return {"formulas": list_saved_formulas(limit=limit), "database": check_db_health()}
+async def list_db_formulas_endpoint(
+    limit: int = 30,
+    user: Dict[str, Any] = Depends(require_firebase_user),
+):
+    return {"formulas": list_saved_formulas(user["uid"], limit=limit), "database": check_db_health()}
 
 
 @app.post("/api/db/formulas")
-async def create_db_formula_endpoint(req: SavedFormulaCreateRequest):
+async def create_db_formula_endpoint(
+    req: SavedFormulaCreateRequest,
+    user: Dict[str, Any] = Depends(require_firebase_user),
+):
     try:
         return create_saved_formula(
+            user_id=user["uid"],
             module_type=req.module_type,
             title=req.title,
             summary=req.summary,
@@ -268,9 +289,12 @@ async def create_db_formula_endpoint(req: SavedFormulaCreateRequest):
 
 
 @app.delete("/api/db/formulas/{formula_id}")
-async def delete_db_formula_endpoint(formula_id: int):
+async def delete_db_formula_endpoint(
+    formula_id: int,
+    user: Dict[str, Any] = Depends(require_firebase_user),
+):
     try:
-        deleted = delete_saved_formula(formula_id)
+        deleted = delete_saved_formula(user["uid"], formula_id)
         if not deleted:
             raise HTTPException(status_code=404, detail="Riwayat formula tidak ditemukan.")
         return {"deleted": True, "id": formula_id}

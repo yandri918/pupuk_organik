@@ -1,7 +1,7 @@
 import json
 import logging
 from contextlib import contextmanager
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from app.core.config import settings
 
@@ -43,22 +43,53 @@ def init_db() -> bool:
                 cur.execute(
                     """
                     CREATE TABLE IF NOT EXISTS chemical_prices (
-                        name TEXT PRIMARY KEY,
+                        user_id TEXT NOT NULL DEFAULT 'default',
+                        name TEXT NOT NULL,
                         price_per_kg DOUBLE PRECISION NOT NULL CHECK (price_per_kg >= 0),
-                        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                        PRIMARY KEY (user_id, name)
                     );
+                    """
+                )
+                # Idempotent migration for earlier single-tenant chemical_prices table
+                cur.execute(
+                    """
+                    DO $$
+                    BEGIN
+                        IF NOT EXISTS (
+                            SELECT 1 FROM information_schema.columns
+                            WHERE table_name = 'chemical_prices' AND column_name = 'user_id'
+                        ) THEN
+                            ALTER TABLE chemical_prices ADD COLUMN user_id TEXT NOT NULL DEFAULT 'default';
+                            ALTER TABLE chemical_prices DROP CONSTRAINT IF EXISTS chemical_prices_pkey;
+                            ALTER TABLE chemical_prices ADD PRIMARY KEY (user_id, name);
+                        END IF;
+                    END $$;
                     """
                 )
                 cur.execute(
                     """
                     CREATE TABLE IF NOT EXISTS saved_formulas (
                         id SERIAL PRIMARY KEY,
+                        user_id TEXT NOT NULL DEFAULT 'default',
                         module_type TEXT NOT NULL,
                         title TEXT NOT NULL,
                         summary TEXT NOT NULL,
                         result_json JSONB NOT NULL,
                         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                     );
+                    """
+                )
+                cur.execute(
+                    """
+                    ALTER TABLE saved_formulas
+                    ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT 'default';
+                    """
+                )
+                cur.execute(
+                    """
+                    CREATE INDEX IF NOT EXISTS idx_saved_formulas_user_created
+                    ON saved_formulas (user_id, created_at DESC);
                     """
                 )
         return True
@@ -81,17 +112,20 @@ def check_db_health() -> str:
         return "error"
 
 
-def get_saved_prices() -> Dict[str, float]:
+def get_saved_prices(user_id: str) -> Dict[str, float]:
     if not is_db_configured():
         return {}
     with get_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute("SELECT name, price_per_kg FROM chemical_prices ORDER BY name;")
+            cur.execute(
+                "SELECT name, price_per_kg FROM chemical_prices WHERE user_id = %s ORDER BY name;",
+                (user_id,),
+            )
             rows = cur.fetchall()
             return {row["name"]: float(row["price_per_kg"]) for row in rows}
 
 
-def upsert_saved_prices(prices: Dict[str, float]) -> Dict[str, float]:
+def upsert_saved_prices(user_id: str, prices: Dict[str, float]) -> Dict[str, float]:
     if not is_db_configured():
         raise ValueError("Database PostgreSQL belum aktif.")
     with get_connection() as conn:
@@ -101,25 +135,25 @@ def upsert_saved_prices(prices: Dict[str, float]) -> Dict[str, float]:
                     raise ValueError(f"Harga untuk {name} tidak boleh negatif.")
                 cur.execute(
                     """
-                    INSERT INTO chemical_prices (name, price_per_kg, updated_at)
-                    VALUES (%s, %s, NOW())
-                    ON CONFLICT (name)
+                    INSERT INTO chemical_prices (user_id, name, price_per_kg, updated_at)
+                    VALUES (%s, %s, %s, NOW())
+                    ON CONFLICT (user_id, name)
                     DO UPDATE SET price_per_kg = EXCLUDED.price_per_kg, updated_at = NOW();
                     """,
-                    (name, float(price)),
+                    (user_id, name, float(price)),
                 )
-    return get_saved_prices()
+    return get_saved_prices(user_id)
 
 
-def clear_saved_prices() -> None:
+def clear_saved_prices(user_id: str) -> None:
     if not is_db_configured():
         raise ValueError("Database PostgreSQL belum aktif.")
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM chemical_prices;")
+            cur.execute("DELETE FROM chemical_prices WHERE user_id = %s;", (user_id,))
 
 
-def list_saved_formulas(limit: int = 30) -> List[Dict[str, Any]]:
+def list_saved_formulas(user_id: str, limit: int = 30) -> List[Dict[str, Any]]:
     if not is_db_configured():
         return []
     safe_limit = max(1, min(limit, 100))
@@ -129,10 +163,11 @@ def list_saved_formulas(limit: int = 30) -> List[Dict[str, Any]]:
                 """
                 SELECT id, module_type, title, summary, result_json, created_at
                 FROM saved_formulas
+                WHERE user_id = %s
                 ORDER BY created_at DESC
                 LIMIT %s;
                 """,
-                (safe_limit,),
+                (user_id, safe_limit),
             )
             rows = cur.fetchall()
             return [
@@ -149,6 +184,7 @@ def list_saved_formulas(limit: int = 30) -> List[Dict[str, Any]]:
 
 
 def create_saved_formula(
+    user_id: str,
     module_type: str,
     title: str,
     summary: str,
@@ -160,11 +196,11 @@ def create_saved_formula(
         with conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 """
-                INSERT INTO saved_formulas (module_type, title, summary, result_json)
-                VALUES (%s, %s, %s, %s::jsonb)
+                INSERT INTO saved_formulas (user_id, module_type, title, summary, result_json)
+                VALUES (%s, %s, %s, %s, %s::jsonb)
                 RETURNING id, module_type, title, summary, result_json, created_at;
                 """,
-                (module_type, title, summary, json.dumps(result_json)),
+                (user_id, module_type, title, summary, json.dumps(result_json)),
             )
             row = cur.fetchone()
             return {
@@ -177,10 +213,13 @@ def create_saved_formula(
             }
 
 
-def delete_saved_formula(formula_id: int) -> bool:
+def delete_saved_formula(user_id: str, formula_id: int) -> bool:
     if not is_db_configured():
         raise ValueError("Database PostgreSQL belum aktif.")
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM saved_formulas WHERE id = %s;", (formula_id,))
+            cur.execute(
+                "DELETE FROM saved_formulas WHERE id = %s AND user_id = %s;",
+                (formula_id, user_id),
+            )
             return cur.rowcount > 0
